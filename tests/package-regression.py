@@ -65,12 +65,25 @@ def main() -> None:
             require(result.returncode != 0, "a listed .env.local was accepted")
             require("sensitive file cannot be packaged" in combined, "missing sensitive-file diagnostic")
 
+        for backup_name in ("credentials.json.bak", "secrets.json.old", "id_rsa.backup", "sample.pem~"):
+            backup_file = repo / backup_name
+            backup_file.write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
+            manifest.write_text(original_manifest + backup_name + "\n", encoding="utf-8")
+            for args in (validate_args, build_args):
+                result = run(repo, *args)
+                combined = result.stdout + result.stderr
+                require(result.returncode != 0, f"a sensitive backup file was accepted: {backup_name}")
+                require("sensitive file cannot be packaged" in combined, "missing sensitive-backup diagnostic")
+
         # On Windows, trailing dots/spaces can alias a canonical protected file.
         (repo / ".npmrc").write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
         (repo / "sample.pem").write_text("placeholder=not-a-real-key\n", encoding="utf-8")
         if sys.platform == "win32":
             require((repo / ".npmrc.").is_file(), "Windows fixture did not resolve the trailing-dot alias")
             require((repo / "sample.pem ").is_file(), "Windows fixture did not resolve the trailing-space alias")
+            alternate_stream = Path(str(repo / "sample.pem") + ":payload")
+            alternate_stream.write_text("placeholder=not-a-real-stream\n", encoding="utf-8")
+            require(alternate_stream.is_file(), "Windows fixture did not create the NTFS alternate stream")
         for unsafe_path in (
             "../outside.txt",
             "C:/outside.txt",
@@ -79,6 +92,7 @@ def main() -> None:
             ".npmrc.",
             "sample.pem.",
             "sample.pem ",
+            "sample.pem:payload",
             "folder /safe.txt",
         ):
             manifest.write_text(original_manifest + unsafe_path + "\n", encoding="utf-8")
@@ -107,7 +121,7 @@ def main() -> None:
         else:
             print("SKIP: symlink case unavailable on this system")
 
-    print("PASS: allowlist excludes unlisted files and rejects .env variants, unsafe path aliases, traversal, drive, and UNC paths")
+    print("PASS: allowlist excludes unlisted files and rejects .env and credential backups, unsafe path aliases, NTFS streams, traversal, drive, and UNC paths")
 
 
 if __name__ == "__main__":

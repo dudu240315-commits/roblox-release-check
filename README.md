@@ -38,7 +38,7 @@ Download or clone this repository. Copy the folder containing `SKILL.md`, `agent
 
 Start a new Codex chat after installation. Open your project or provide the scripts, then invoke `$roblox-release-check`. Other assistants may be able to use `SKILL.md` as instructions; their installation and discovery mechanisms vary.
 
-For ZIP downloads, copy the extracted inner `roblox-release-check` folder. Verify the final path ends in `skills/roblox-release-check/SKILL.md`, with no extra nested repository folder.
+For GitHub's repository **Download ZIP**, rename the extracted repository folder to `roblox-release-check` before copying it. For the Actions install artifact, follow the two extraction steps under [Publishing on GitHub](#publishing-on-github). Verify the final path ends in `skills/roblox-release-check/SKILL.md`.
 
 ## Example prompts
 
@@ -101,7 +101,7 @@ No license is selected in this package. Before encouraging reuse or accepting co
 
 ## Validation and contributions
 
-The GitHub Actions workflow checks the package and runs the allowlist regression against a disposable copy on pushes and pull requests. Run both checks locally from this folder:
+The GitHub Actions workflow runs package validation, allowlist regression, and archive building on Ubuntu and Windows for pushes and pull requests; it uploads one install artifact from the Ubuntu job. Run both checks locally from this folder:
 
 ```sh
 python tools/validate_package.py
@@ -110,9 +110,9 @@ python tests/package-regression.py
 
 It checks required files, metadata, unfinished TODO placeholders, and local Markdown links. It does not run Luau or Roblox Studio tests and does not assess whether security findings are correct. See [PUBLISHING.md](PUBLISHING.md) for the release checklist, [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance, and [SECURITY.md](SECURITY.md) for private vulnerability reporting guidance.
 
-Build the same top-level-folder ZIP locally with `python tools/build_package.py --output ../roblox-release-check.zip`. The builder includes only files listed in `tools/package_manifest.txt`, rejects common credential files including `.env.local`, and verifies archive paths and CRC. Add new distributable files to the manifest deliberately. GitHub Actions also uploads this ZIP as a 14-day workflow artifact; it is not a GitHub Release asset.
+Build the same top-level-folder ZIP locally with `python tools/build_package.py --output ../roblox-release-check.zip`. The builder includes only files listed in `tools/package_manifest.txt`, rejects common credential names and backup variants, unsafe Windows paths, and NTFS alternate streams, then verifies archive paths and CRC. Add new distributable files to the manifest deliberately. GitHub Actions also uploads this ZIP as a 14-day workflow artifact; it is not a GitHub Release asset.
 
-To install the published package, use the artifact from a successful `main` branch run and verify the run's commit. Pull-request artifacts are review builds, not the published package. Select `roblox-release-check` under Artifacts; workflow artifacts expire after 14 days. The workflow checks the package and builds the archive; it does not run Roblox Studio or moderation/monetization flows.
+To install the published package, use the artifact from a successful `main` branch run and verify the run's commit. Pull-request artifacts are review builds, not the published package. Select `roblox-release-check` under Artifacts; workflow artifacts expire after 14 days. The downloaded Actions artifact is a ZIP containing `roblox-release-check.zip`: extract the downloaded artifact first, then extract `roblox-release-check.zip` and copy its inner `roblox-release-check/` folder into your skills directory. The workflow checks the package and builds the archive; it does not run Roblox Studio or moderation/monetization flows.
 
 The skill package can be checked using Codex skill-creator's `quick_validate.py`, which is external to this repository. You need Python with PyYAML installed and a Codex installation containing that system skill. From this repository's root, the default Windows PowerShell command is:
 

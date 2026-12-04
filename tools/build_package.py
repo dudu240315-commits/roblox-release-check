@@ -28,11 +28,27 @@ SENSITIVE_NAMES = {
     "id_ed25519",
 }
 SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".secret"}
+BACKUP_SUFFIXES = (".backup", ".bak", ".old", ".orig", ".save", ".swp", ".tmp", "~")
 
 
 def fail(message: str) -> None:
     print(f"FAIL: {message}", file=sys.stderr)
     raise SystemExit(1)
+
+
+def is_sensitive_name(name: str) -> bool:
+    candidate = name.lower()
+    while True:
+        if (
+            candidate in SENSITIVE_NAMES
+            or candidate.startswith(".env.")
+            or Path(candidate).suffix in SENSITIVE_SUFFIXES
+        ):
+            return True
+        backup_suffix = next((suffix for suffix in BACKUP_SUFFIXES if candidate.endswith(suffix)), None)
+        if backup_suffix is None:
+            return False
+        candidate = candidate[: -len(backup_suffix)]
 
 
 def package_files() -> list[Path]:
@@ -52,6 +68,7 @@ def package_files() -> list[Path]:
         windows_path = PureWindowsPath(relative)
         if (
             "\\" in relative
+            or ":" in relative
             or parsed.is_absolute()
             or windows_path.is_absolute()
             or bool(windows_path.drive)
@@ -63,12 +80,7 @@ def package_files() -> list[Path]:
         if relative in seen:
             fail(f"duplicate package path on manifest line {line_number}: {relative}")
         seen.add(relative)
-        lower_name = parsed.name.lower()
-        if (
-            lower_name in SENSITIVE_NAMES
-            or lower_name.startswith(".env.")
-            or Path(lower_name).suffix in SENSITIVE_SUFFIXES
-        ):
+        if is_sensitive_name(parsed.name):
             fail(f"sensitive file cannot be packaged: {relative}")
 
         path = ROOT.joinpath(*parsed.parts)

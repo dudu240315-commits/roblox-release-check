@@ -29,7 +29,7 @@ Read [references/review-guide.md](references/review-guide.md) for the relevant c
 - For game passes, trace server-side ownership checks through benefit grants and later use; distinguish temporary access from permanent rewards when trials are enabled.
 - For recurring in-experience subscriptions, confirm entitlement with server-side status and reconcile benefits when status changes; preserve ordinary access during renewal grace, but wait for a current-cycle `Paid` record before granting durable items or currency benefits.
 - For paid random rewards, trace Robux-funded currency, actual odds disclosure, `PolicyService` restrictions, and trade access; do not assume a random reward is paid without checking the currency source.
-- For rewarded videos, trace availability, opt-in, server ad playback, and receipt-backed grants; never grant from client input or `ShowAdResult`.
+- For rewarded videos, trace age-aware availability, opt-in, server ad playback, and receipt-backed grants; never grant from client input or `ShowAdResult`.
 - For release reviews that include Creator Dashboard or Studio settings, compare the supplied, sanitized settings with the actual experience behavior; mark unavailable settings as not assessed and never ask for account credentials or verification codes.
 - For multi-place experiences, trace teleport payloads and access decisions from source to destination; treat client-visible teleport data as context, not proof of currency, inventory, or permission.
 - Trace consequential `ProximityPrompt`, `ClickDetector`, and `DragDetector` handlers as client-triggerable entry points; use the reference guidance for their event-specific server checks.
