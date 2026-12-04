@@ -27,10 +27,10 @@ Read [references/review-guide.md](references/review-guide.md) for the relevant c
 - Trace information that should stay private through replication and remote responses; verify what each client can read instead of treating every replicated value as sensitive.
 - When projects include Creator Store/Toolbox models or third-party packages, inspect their scripts, dynamic code loading, and granted capabilities; report a concrete reachable risk or mark an unverified source for review, not as a confirmed backdoor by itself.
 - For game passes, trace server-side ownership checks through benefit grants and later use; distinguish temporary access from permanent rewards when trials are enabled.
-- For recurring in-experience subscriptions, confirm entitlement with server-side status and reconcile benefits when status changes; do not grant from a purchase prompt or confuse renewal intent with active access.
+- For recurring in-experience subscriptions, confirm entitlement with server-side status and reconcile benefits when status changes; preserve ordinary access during renewal grace, but wait for a current-cycle `Paid` record before granting durable items or currency benefits.
 - For paid random rewards, trace Robux-funded currency, actual odds disclosure, `PolicyService` restrictions, and trade access; do not assume a random reward is paid without checking the currency source.
 - For rewarded videos, trace availability, opt-in, server ad playback, and receipt-backed grants; never grant from client input or `ShowAdResult`.
-- For release reviews that include Creator Dashboard settings, compare the supplied, sanitized settings with the actual experience behavior; mark unavailable settings as not assessed and never ask for account credentials or verification codes.
+- For release reviews that include Creator Dashboard or Studio settings, compare the supplied, sanitized settings with the actual experience behavior; mark unavailable settings as not assessed and never ask for account credentials or verification codes.
 - For multi-place experiences, trace teleport payloads and access decisions from source to destination; treat client-visible teleport data as context, not proof of currency, inventory, or permission.
 - Trace consequential `ProximityPrompt`, `ClickDetector`, and `DragDetector` handlers as client-triggerable entry points; use the reference guidance for their event-specific server checks.
 - For games where physics or movement changes rewards/combat/shared state, trace network ownership and `Touched` paths; account for legitimate teleports, vehicles, and latency before suggesting movement thresholds.
@@ -74,4 +74,3 @@ Bound test waits and clean up tasks/connections before raising failures. Canceli
 Cover both sides of a relevant boundary: missing/empty values and the maximum valid size or quantity, not just values beyond it. Separate validation and rate-limit phases so earlier test traffic does not mask the behavior being checked. When test workers create child tasks, register those children for cleanup as well; canceling a worker alone does not prove its children stopped.
 
 For security-critical fixes, verify enforcement through the actual handler, not only isolated validation or limiter helpers. When test sensitivity is uncertain, a targeted mutation in a disposable fixture can show whether the intended assertion fails; unrelated errors do not count. Restore the original code and rerun the baseline afterward. Mutation results demonstrate test sensitivity, not independent AI-review accuracy.
-

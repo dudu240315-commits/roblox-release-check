@@ -20,11 +20,11 @@ Paid random item checks trace Robux-funded currency, odds disclosure, and player
 
 Rewarded video checks trace client availability UI, player opt-in, server ad playback, and receipt-backed rewards. The skill does not grant from the client's completion claim or the ad presentation result.
 
-Subscription checks trace server-confirmed active terms and entitlement changes, including cancellation and temporary status errors. A purchase prompt or disabled renewal alone does not remove access during an already-paid term.
+Subscription checks trace server-confirmed active terms and entitlement changes, including cancellation and temporary status errors. A purchase prompt or disabled renewal alone does not remove access during an already-paid term; durable items and currency benefits also wait for confirmed payment in the current renewal cycle.
 
 Player-text review also checks saved text when it is loaded for later display: stored input must be filtered for its intended audience before it is sent to any client.
 
-For release-readiness checks, the skill can also review sanitized Creator Dashboard settings such as place access, HTTP permissions, maturity questionnaire answers, and ad eligibility. Settings not supplied remain unassessed; the skill never asks for passwords, verification codes, or identity documents.
+For release-readiness checks, the skill can also review sanitized Creator Dashboard and Studio settings such as place access, Studio's HTTP request toggle (File → Experience Settings → Security), maturity questionnaire answers, and ad eligibility. Settings not supplied remain unassessed; the skill never asks for passwords, verification codes, or identity documents.
 
 This is an instruction-based skill, not a Roblox Studio plugin or a standalone scanner. It needs an AI assistant and access to your project code. Studio tools are optional; runtime tests require an appropriate Roblox environment. It does not certify an experience as secure.
 
@@ -112,7 +112,7 @@ It checks required files, metadata, unfinished TODO placeholders, and local Mark
 
 Build the same top-level-folder ZIP locally with `python tools/build_package.py --output ../roblox-release-check.zip`. The builder includes only files listed in `tools/package_manifest.txt`, rejects common credential files including `.env.local`, and verifies archive paths and CRC. Add new distributable files to the manifest deliberately. GitHub Actions also uploads this ZIP as a 14-day workflow artifact; it is not a GitHub Release asset.
 
-To download the CI artifact, open a successful workflow run and select `roblox-release-check` under Artifacts. The workflow checks the package and builds the archive; it does not run Roblox Studio or moderation/monetization flows.
+To install the published package, use the artifact from a successful `main` branch run and verify the run's commit. Pull-request artifacts are review builds, not the published package. Select `roblox-release-check` under Artifacts; workflow artifacts expire after 14 days. The workflow checks the package and builds the archive; it does not run Roblox Studio or moderation/monetization flows.
 
 The skill package can be checked using Codex skill-creator's `quick_validate.py`, which is external to this repository. You need Python with PyYAML installed and a Codex installation containing that system skill. From this repository's root, the default Windows PowerShell command is:
 
@@ -127,4 +127,3 @@ python3 "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-creator/scripts/quick_
 ```
 
 Adjust the path if your system skills are elsewhere. Structural validation does not prove review accuracy. For behavior changes, try the skill against a small project containing a known defect and a similar correct implementation; verify it reports the former without inventing a problem in the latter. Include the prompt, minimal example, observed output, and expected behavior with an issue or pull request. Do not include credentials or real player data.
-

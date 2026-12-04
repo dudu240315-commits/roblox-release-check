@@ -54,9 +54,12 @@ for relative in REQUIRED:
 manifest_path = ROOT / "tools/package_manifest.txt"
 manifest_entries: list[str] = []
 for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").splitlines(), start=1):
-    relative = raw.strip()
-    if not relative or relative.startswith("#"):
+    normalized = raw.strip()
+    if not normalized or normalized.startswith("#"):
         continue
+    relative = raw
+    if relative != normalized:
+        fail(f"unsafe package path with surrounding whitespace on manifest line {line_number}")
     parsed = PurePosixPath(relative)
     windows_path = PureWindowsPath(relative)
     if (
@@ -64,6 +67,7 @@ for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").spli
         or parsed.is_absolute()
         or windows_path.is_absolute()
         or bool(windows_path.drive)
+        or any(part.endswith((".", " ")) for part in parsed.parts)
         or any(part in {".", ".."} for part in parsed.parts)
         or parsed.as_posix() != relative
     ):
@@ -145,4 +149,3 @@ print(f"PASS: package structure, metadata, placeholders, and local links ({len(R
 print("NOTE: this check does not run Luau/Studio tests or assess security-review accuracy")
 if not (ROOT / "LICENSE").exists():
     print("ACTION: choose a license and add LICENSE before inviting reuse")
-

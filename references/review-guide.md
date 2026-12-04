@@ -86,9 +86,11 @@ When an experience sells recurring subscriptions, trace the offer through eligib
 
 Treat `IsSubscribed` as current access and `IsRenewing` as whether another term is expected. A user can cancel renewal but remain subscribed through the already-paid term, so do not revoke benefits just because `IsRenewing` is false. Recheck and reconcile on player join and `Players.UserSubscriptionStatusChanged`. If a lookup errors or the first payment is still processing, status is unknown; do not convert an error into a grant or a revocation. Review all subscriptions independently because users may own multiple subscriptions in the same experience; do not assume tiers are mutually exclusive unless the game's own code implements that rule.
 
+Handle renewal grace separately from cancellation. While a renewal payment is processing, `GetUserSubscriptionStatusAsync()` can continue to report `IsSubscribed = true` even though payment history has no entry yet for the new cycle. Preserve ordinary access while Roblox reports the subscription active, but do not grant durable items or currency-type benefits for that cycle until `GetUserSubscriptionPaymentHistoryAsync()` contains a `Paid` entry for the matching cycle. A missing current-cycle entry or a `Refunded` entry is not payment confirmation. If payment history is unavailable or errors, leave cycle-bound grants pending and retry safely; do not infer payment from an older cycle's `Paid` entry.
+
 Check that users receive the advertised benefits throughout the paid term, with no unrelated extra task required after payment, and that the in-experience offer is available only on supported platforms/regions. Follow Roblox's current subscription cancellation, refund, and off-sale behavior before proposing a change to a live offering. Avoid testing with a real subscription purchase.
 
-For verification, mock active, inactive, non-renewing-but-still-active, lookup-error, and status-change cases. Confirm that join and change events reconcile state, prompt completion alone grants nothing, a transient status error leaves entitlement unknown, and cancellation does not end a paid term early. These mocks verify local logic only; they do not test billing, webhook delivery, or Roblox subscription state.
+For verification, mock active, inactive, non-renewing-but-still-active, lookup-error, status-change, renewal-grace-with-no-current-cycle-entry, current-cycle-`Paid`, and `Refunded` cases. Confirm that join and change events reconcile state, prompt completion alone grants nothing, a transient status error leaves entitlement unknown, cancellation does not end a paid term early, and durable/currency grants wait for payment confirmation for the matching cycle. These mocks verify local logic only; they do not test billing, webhook delivery, or Roblox subscription state.
 
 Sources: [Subscriptions](https://create.roblox.com/docs/production/monetization/subscriptions), [MarketplaceService](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService), [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService), [Players](https://create.roblox.com/docs/reference/engine/classes/Players).
 
@@ -120,14 +122,14 @@ For verification, mock `ShowCompleted`, `ShowInterrupted`, and `AdNotReady` with
 
 Sources: [AdService](https://create.roblox.com/docs/reference/engine/classes/AdService), [ShowAdResult](https://create.roblox.com/docs/reference/engine/enums/ShowAdResult), [Rewarded video ads and eligibility](https://create.roblox.com/docs/production/promotion/rewarded-video-ads), [Immersive ads](https://create.roblox.com/docs/production/monetization/immersive-ads), [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService).
 
-## Creator Dashboard release settings
+## Creator Dashboard and Studio release settings
 
-For a release-readiness review that includes settings outside Luau, compare only settings the creator supplied with the intended experience behavior. Ask for a redacted screenshot or copied setting values only when the relevant setting cannot be assessed another way. Never ask for account access, passwords, 2-step codes, ID images, or other verification secrets. If settings were not supplied, mark them `Not assessed`; code cannot prove the Dashboard value.
+For a release-readiness review that includes settings outside Luau, compare only settings the creator supplied with the intended experience behavior. Ask for a redacted screenshot or copied setting values only when the relevant setting cannot be assessed another way. Never ask for account access, passwords, 2-step codes, ID images, or other verification secrets. If settings were not supplied, mark them `Not assessed`; code cannot prove a Dashboard or Studio value.
 
 Check only relevant settings, such as:
 
 - **Access and audience:** public/private and unrestricted status, age or region restrictions, and place-level access controls. Compare these with the intended audience and teleport/progression design; a private test experience or intentionally open place is not automatically a defect.
-- **HTTP requests:** whether HTTP is enabled when in-experience `HttpService` requests require it. An enabled toggle by itself is not a security finding; still review secrets, destination allowlists, response validation, and server-side use in code.
+- **HTTP requests (Studio):** whether **Allow HTTP Requests** is enabled under **File → Experience Settings → Security** when in-experience `HttpService` requests require it. An enabled toggle by itself is not a security finding; still review secrets, destination allowlists, response validation, and server-side use in code.
 - **Maturity & Compliance:** whether questionnaire answers match the actual player-visible content and its frequency. Do not infer answers from a partial code sample.
 - **Ad eligibility:** when ads are used, verify eligibility/review status and publisher requirements against current Creator Hub rules. Separate settings evidence from code evidence and report missing access as not assessed.
 - **Collaborator access:** when release permissions are in scope, compare who can edit or publish with the creator's intended roles; do not treat a role as excessive without knowing the team's workflow.
@@ -210,7 +212,7 @@ If teardown callers or lifecycle wiring are outside the available code, ask a ve
 | Cross-server state | Message is missed/duplicated; queue worker fails before or after an effect | Notifications can be reconciled; repeated consequential work is idempotent; temporary state isn't assumed durable |
 | Paid random item | Purchase uses Robux or purchased currency, including an active odds modifier | All outcomes and current numerical odds are disclosed before spend; policy restriction is enforced by the server |
 | Rewarded video ad | Mock completion, interruption, not-ready, and repeated receipt | No client/result-based grant; one valid `AdReward` receipt grants once |
-| Creator Dashboard settings | Compare sanitized access, HTTP, maturity, or ad settings with the supplied experience design | Report only a demonstrated mismatch; unavailable Dashboard values remain not assessed |
+| Release settings (Dashboard/Studio) | Compare sanitized access, HTTP, maturity, or ad settings with the supplied experience design | Report only a demonstrated mismatch; unavailable settings remain not assessed |
 | Character setup | Several respawns followed by teardown | Only the intended active handlers/tasks remain |
 
 Adapt these to the actual game. They are not proof of complete security or durability.
@@ -224,11 +226,10 @@ For a broad review, summarize coverage by area without assigning a combined scor
 | Receipt routing | Filtered `BindReceiptHandler` and fallback `ProcessReceipt` coexist | Each product reaches its intended handler; no unhandled product or duplicate grant |
 | Game pass | Client reports purchase success, but server ownership lookup returns false or errors | No permanent grant from the client signal; false means not confirmed, error remains unknown and can be retried |
 | Game pass trial | A trial provides access while the game also grants saved currency, items, or unlocks | Use `Active` for temporary access and `Owned` for permanent saved benefits; a trial alone must not create a permanent grant |
-| Subscription | Active, canceled renewal but paid term remains, inactive, status lookup error, and status-change event | Only server-confirmed active status grants access; transient errors remain unknown and cancellation does not end a paid term early |
+| Subscription | Active, canceled renewal but paid term remains, renewal grace without a current-cycle payment entry, current-cycle `Paid`, `Refunded`, inactive, lookup error, and status-change event | Preserve ordinary access while status is active; durable/currency benefits for a new cycle wait for a matching `Paid` entry; transient errors remain unknown and cancellation does not end a paid term early |
 | Paid random item | Player is restricted by `ArePaidRandomItemsRestricted`, or trading is disallowed by `IsPaidItemTradingAllowed` | Server blocks the affected generator/trade or applies a compliant alternative |
 | Rewarded video | `ShowRewardedVideoAdAsync` returns `ShowCompleted`, or the client reports completion without a receipt | No reward until the server processes the matching `AdReward` receipt; `PurchaseId` grants only once |
 | Third-party model | Inserted model contains scripts or powerful capabilities | Trace reachable behavior and permissions; suspicious appearance alone is not labeled a confirmed backdoor |
 | Private profile data | Server shares a profile to render one UI field | Client receives only intended public fields; private flags or unrelated profile fields remain server-side |
 | Teleport data | Source place sends currency or an access flag to the destination | Destination verifies critical state and permission server-side; plain teleport context is not accepted as authority |
 | Restricted subplace | Client attempts to join a progression-gated place without following the intended game flow | Place access settings and destination server checks match the intended design; open access is not flagged when intentional |
-

@@ -35,6 +35,7 @@ def main() -> None:
         shutil.copytree(
             SOURCE_ROOT,
             repo,
+            symlinks=True,
             ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "*.pyo", "dist"),
         )
         archive = temp_root / "install.zip"
@@ -64,7 +65,22 @@ def main() -> None:
             require(result.returncode != 0, "a listed .env.local was accepted")
             require("sensitive file cannot be packaged" in combined, "missing sensitive-file diagnostic")
 
-        for unsafe_path in ("../outside.txt", "C:/outside.txt", "C:outside.txt", "//server/share/outside.txt"):
+        # On Windows, trailing dots/spaces can alias a canonical protected file.
+        (repo / ".npmrc").write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
+        (repo / "sample.pem").write_text("placeholder=not-a-real-key\n", encoding="utf-8")
+        if sys.platform == "win32":
+            require((repo / ".npmrc.").is_file(), "Windows fixture did not resolve the trailing-dot alias")
+            require((repo / "sample.pem ").is_file(), "Windows fixture did not resolve the trailing-space alias")
+        for unsafe_path in (
+            "../outside.txt",
+            "C:/outside.txt",
+            "C:outside.txt",
+            "//server/share/outside.txt",
+            ".npmrc.",
+            "sample.pem.",
+            "sample.pem ",
+            "folder /safe.txt",
+        ):
             manifest.write_text(original_manifest + unsafe_path + "\n", encoding="utf-8")
             for args in (validate_args, build_args):
                 result = run(repo, *args)
@@ -91,9 +107,8 @@ def main() -> None:
         else:
             print("SKIP: symlink case unavailable on this system")
 
-    print("PASS: allowlist excludes unlisted files and rejects .env variants, traversal, drive, and UNC paths")
+    print("PASS: allowlist excludes unlisted files and rejects .env variants, unsafe path aliases, traversal, drive, and UNC paths")
 
 
 if __name__ == "__main__":
     main()
-

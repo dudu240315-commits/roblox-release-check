@@ -42,9 +42,12 @@ def package_files() -> list[Path]:
     entries: list[tuple[str, Path]] = []
     seen: set[str] = set()
     for line_number, raw in enumerate(MANIFEST.read_text(encoding="utf-8").splitlines(), start=1):
-        relative = raw.strip()
-        if not relative or relative.startswith("#"):
+        normalized = raw.strip()
+        if not normalized or normalized.startswith("#"):
             continue
+        relative = raw
+        if relative != normalized:
+            fail(f"unsafe package path with surrounding whitespace on manifest line {line_number}")
         parsed = PurePosixPath(relative)
         windows_path = PureWindowsPath(relative)
         if (
@@ -52,6 +55,7 @@ def package_files() -> list[Path]:
             or parsed.is_absolute()
             or windows_path.is_absolute()
             or bool(windows_path.drive)
+            or any(part.endswith((".", " ")) for part in parsed.parts)
             or any(part in {".", ".."} for part in parsed.parts)
             or parsed.as_posix() != relative
         ):
@@ -138,4 +142,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
