@@ -153,7 +153,7 @@ def main() -> None:
             for args in (validate_args, build_args):
                 result = run(repo, *args)
                 require(result.returncode != 0, "a symlink to an outside file was accepted")
-                require("symbolic links are not packaged" in result.stderr, "missing symlink diagnostic")
+                require("symbolic links and junctions are not packaged" in result.stderr, "missing symlink diagnostic")
             print("PASS: symlink to an outside file was rejected by both checks")
         else:
             print("SKIP: symlink case unavailable on this system")
