@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sys
+import unicodedata
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import unquote
 
@@ -41,6 +42,7 @@ SENSITIVE_NAMES = {
 }
 SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".secret"}
 BACKUP_SUFFIXES = (".backup", ".bak", ".old", ".orig", ".save", ".swp", ".tmp", "~")
+SENSITIVE_DIRECTORIES = {".env", ".ssh", ".aws", ".gnupg", ".azure", ".docker"}
 
 
 def fail(message: str) -> None:
@@ -69,6 +71,7 @@ for relative in REQUIRED:
 
 manifest_path = ROOT / "tools/package_manifest.txt"
 manifest_entries: list[str] = []
+manifest_normalized: set[str] = set()
 for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").splitlines(), start=1):
     normalized = raw.strip()
     if not normalized or normalized.startswith("#"):
@@ -93,6 +96,12 @@ for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").spli
         fail(f"sensitive file cannot be packaged: {relative}")
     if relative in manifest_entries:
         fail(f"duplicate package path in manifest: {relative}")
+    normalized_path = unicodedata.normalize("NFC", relative).casefold()
+    if normalized_path in manifest_normalized:
+        fail(f"duplicate package path after case/Unicode normalization: {relative}")
+    manifest_normalized.add(normalized_path)
+    if any(part.lower() in SENSITIVE_DIRECTORIES for part in parsed.parts[:-1]):
+        fail(f"sensitive directory cannot be packaged: {relative}")
     target = ROOT
     for part in parsed.parts:
         target = target / part
@@ -146,7 +155,7 @@ for path in ROOT.rglob("*.md"):
         fail(f"unfinished TODO placeholder in {path.relative_to(ROOT)}")
     for target in re.findall(r"!?(?:\[[^\]]*\])\(([^)]+)\)", content):
         target = target.strip().split()[0] if target.strip() else ""
-        if not target or target.startswith(("https://", "http://", "mailto:", "#")):
+        if not target or target.startswith(("https://", "http://", "//", "mailto:", "#")):
             continue
         local = unquote(target.split("#", 1)[0])
         if not local:

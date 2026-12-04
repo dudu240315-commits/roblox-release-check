@@ -242,3 +242,11 @@ The Roblox review found that rewarded video rules include a 13+ viewer age requi
 Local validation passed with 19 required files; the regression passed on Windows, including trailing-dot/space aliases and an actual benign alternate stream. Two 20-file ZIP builds were byte-identical with valid CRCs. Symlink creation is unavailable on this Windows host and was skipped; the Ubuntu CI job covers that case. No Roblox Studio or live ad/purchase test was performed. The external `quick_validate.py` remains unavailable locally because PyYAML is not installed; the package validator passed its documented metadata and structure checks.
 
 [GitHub Actions run #50](https://github.com/dudu240315-commits/roblox-release-check/actions/runs/47358259686) passed on both Ubuntu and Windows for commit `0ae40e6b0af11080527e39b092b66b0d3f545c33`. The Windows regression job exercised the trailing-dot/space aliases and NTFS stream case; the Ubuntu job exercised symlink rejection and uploaded the single install artifact.
+
+## Sensitive paths and fixture-claim review (2026-12-04)
+
+Three agents reviewed package code, Luau fixtures, and skill guidance. The package audit found that checking only a file's basename allowed explicitly listed files under `.env`, `.ssh`, or `.aws` directories. It also found that exact-string duplicate checks allowed case-only names that collide when extracted on case-insensitive filesystems. Both tools now block known sensitive directories and reject NFC/case-folded path collisions. The regression covers those cases and confirms valid protocol-relative Markdown links are treated as external.
+
+The skill-flow audit found that general client/server authority, payload, replay, and rate-state checks sat under the cross-server heading; they are now placed in the universal client/server boundary section. The fixture audit found that the receipt test stopped on the first simulated external side effect, so it did not prove a callback retry repeated it. The mock now invokes the transform twice before asserting, and checks the side-effect counter reached two.
+
+Local package validation and the expanded Windows regression passed. Symlink creation remains unavailable on this Windows host and is covered by the Ubuntu CI job. No Roblox Studio or live receipt processing was run in this pass.

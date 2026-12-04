@@ -75,6 +75,30 @@ def main() -> None:
                 require(result.returncode != 0, f"a sensitive backup file was accepted: {backup_name}")
                 require("sensitive file cannot be packaged" in combined, "missing sensitive-backup diagnostic")
 
+        for sensitive_path in (".env/production", ".ssh/config", ".aws/credentials"):
+            target = repo / sensitive_path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
+            manifest.write_text(original_manifest + sensitive_path + "\n", encoding="utf-8")
+            for args in (validate_args, build_args):
+                result = run(repo, *args)
+                combined = result.stdout + result.stderr
+                require(result.returncode != 0, f"a file in a sensitive directory was accepted: {sensitive_path}")
+                require("sensitive directory cannot be packaged" in combined, "missing sensitive-directory diagnostic")
+
+        manifest.write_text(original_manifest + "readme.md\n", encoding="utf-8")
+        for args in (validate_args, build_args):
+            result = run(repo, *args)
+            require(result.returncode != 0, "a case-insensitive manifest collision was accepted")
+            require("duplicate package path" in result.stderr, "missing normalized-duplicate diagnostic")
+
+        manifest.write_text(original_manifest, encoding="utf-8")
+        readme = repo / "README.md"
+        original_readme = readme.read_text(encoding="utf-8")
+        readme.write_text(original_readme + "\n[External](//example.com/path)\n", encoding="utf-8")
+        result = run(repo, *validate_args)
+        require(result.returncode == 0, f"protocol-relative link was treated as local:\n{result.stderr}")
+
         # On Windows, trailing dots/spaces can alias a canonical protected file.
         (repo / ".npmrc").write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
         (repo / "sample.pem").write_text("placeholder=not-a-real-key\n", encoding="utf-8")
@@ -121,7 +145,7 @@ def main() -> None:
         else:
             print("SKIP: symlink case unavailable on this system")
 
-    print("PASS: allowlist excludes unlisted files and rejects .env and credential backups, unsafe path aliases, NTFS streams, traversal, drive, and UNC paths")
+    print("PASS: allowlist excludes unlisted files and rejects sensitive directories/backups, path aliases/collisions, NTFS streams, traversal, drive, and UNC paths; protocol-relative links pass")
 
 
 if __name__ == "__main__":

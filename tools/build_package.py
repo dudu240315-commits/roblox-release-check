@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import unicodedata
 import zipfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -29,6 +30,7 @@ SENSITIVE_NAMES = {
 }
 SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".secret"}
 BACKUP_SUFFIXES = (".backup", ".bak", ".old", ".orig", ".save", ".swp", ".tmp", "~")
+SENSITIVE_DIRECTORIES = {".env", ".ssh", ".aws", ".gnupg", ".azure", ".docker"}
 
 
 def fail(message: str) -> None:
@@ -57,6 +59,7 @@ def package_files() -> list[Path]:
 
     entries: list[tuple[str, Path]] = []
     seen: set[str] = set()
+    seen_normalized: set[str] = set()
     for line_number, raw in enumerate(MANIFEST.read_text(encoding="utf-8").splitlines(), start=1):
         normalized = raw.strip()
         if not normalized or normalized.startswith("#"):
@@ -79,7 +82,13 @@ def package_files() -> list[Path]:
             fail(f"unsafe package path on manifest line {line_number}: {relative}")
         if relative in seen:
             fail(f"duplicate package path on manifest line {line_number}: {relative}")
+        normalized_path = unicodedata.normalize("NFC", relative).casefold()
+        if normalized_path in seen_normalized:
+            fail(f"duplicate package path after case/Unicode normalization on manifest line {line_number}: {relative}")
         seen.add(relative)
+        seen_normalized.add(normalized_path)
+        if any(part.lower() in SENSITIVE_DIRECTORIES for part in parsed.parts[:-1]):
+            fail(f"sensitive directory cannot be packaged: {relative}")
         if is_sensitive_name(parsed.name):
             fail(f"sensitive file cannot be packaged: {relative}")
 

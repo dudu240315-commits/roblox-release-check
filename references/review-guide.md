@@ -18,6 +18,10 @@ Sources: [Access control and confidentiality](https://create.roblox.com/docs/scr
 
 Trace remote input through server helpers. Check types, finite numeric values, bounds, instance ancestry, ownership, current gameplay state, and permission to perform the action. Treat prices, reward amounts, and damage supplied by the client as claims to verify against server rules. Check rate limits on the server where repeated requests could cause harm; a UI cooldown is insufficient evidence of server protection. Account for legitimate bursts before proposing a limit.
 
+Bind authority to the player supplied by the engine to the server callback, not a caller-supplied user ID. A target ID is not automatically wrong: trades, combat, and gifts need explicit permission rules. Test forged targets against those rules. Validate integer quantities separately from finite numbers; range rejection alone can let NaN through. Bound strings and table structure before expensive processing where payload size drives work.
+
+For actions intended to happen once, test replay with the same action ID and overlapping requests. Distinct legitimate repeat purchases should remain possible when the game allows them. Scope deduplication and rate state appropriately to the player/action, bound retained state, and inspect cleanup. Do not turn a test-only lifetime request budget into a production limiter; test recovery after the intended cooldown/refill.
+
 Source: [Securing the client-server boundary](https://create.roblox.com/docs/scripting/security/client-server-boundary).
 
 ## Player-written text and chat surfaces
@@ -45,10 +49,6 @@ When servers coordinate through `MessagingService` or `MemoryStoreService`, trac
 For verification, test missing, delayed, malformed, and repeated notifications; confirm non-critical consumers recover without treating messages as durable. For queues, exercise failure before the effect, after the effect but before removal, and after removal; a repeated item must not duplicate a consequential grant/trade. For maps with competing updates, test simultaneous writes and expiration. Use mocks where possible, and label them as local logic checks rather than proof of Roblox delivery or cross-server guarantees.
 
 Sources: [Cross-server messaging](https://create.roblox.com/docs/cloud-services/cross-server-messaging), [MessagingService](https://create.roblox.com/docs/reference/engine/classes/MessagingService), [Memory stores](https://create.roblox.com/docs/cloud-services/memory-stores), [Memory store queues](https://create.roblox.com/docs/cloud-services/memory-stores/queue), [Memory store best practices](https://create.roblox.com/docs/cloud-services/memory-stores/best-practices).
-
-Bind authority to the player supplied by the engine to the server callback, not a caller-supplied user ID. A target ID is not automatically wrong: trades, combat, and gifts need explicit permission rules. Test forged targets against those rules. Validate integer quantities separately from finite numbers; range rejection alone can let NaN through. Bound strings and table structure before expensive processing where payload size drives work.
-
-For actions intended to happen once, test replay with the same action ID and overlapping requests. Distinct legitimate repeat purchases should remain possible when the game allows them. Scope deduplication and rate state appropriately to the player/action, bound retained state, and inspect cleanup. Do not turn a test-only lifetime request budget into a production limiter; test recovery after the intended cooldown/refill.
 
 ### Client-triggered instances
 

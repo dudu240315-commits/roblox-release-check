@@ -29,13 +29,12 @@ local function updateProfile(userId, transform, failWrite, retryCallback)
     local stored = profiles[userId] or {coins=0, receipts={}}
     local beforeEffects = externalEffects
     local candidate = transform(copyProfile(stored))
-    assert(externalEffects == beforeEffects, 'UpdateAsync transform performed external side effect')
     if retryCallback then
         local secondCandidate = transform(copyProfile(stored))
-        assert(externalEffects == beforeEffects, 'retried transform repeated external side effect')
         assert(sameProfile(candidate, secondCandidate), 'UpdateAsync transform outputs must be repeatable')
         candidate = secondCandidate
     end
+    assert(externalEffects == beforeEffects, 'UpdateAsync transform performed external side effect')
     assert(sameProfile(stored, profiles[userId] or stored), 'transform mutated stored profile')
     if failWrite then return false end
     profiles[userId] = candidate
@@ -102,6 +101,7 @@ local caught, message = pcall(function()
 end)
 assert(not caught and string.find(tostring(message), 'external side effect', 1, true),
     'callback retry test must detect repeated side effects')
+assert(externalEffects == 2, 'retry fixture must invoke the external effect twice')
 externalEffects = 0
 assert(profiles[42].coins == 450, 'side-effect test must not change stored profile')
 return finish({duplicateIdempotent=true, reorderedDistinctReceipts=true, failedWriteRetry=true,
