@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import stat
 import sys
 import unicodedata
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -65,6 +66,19 @@ def is_sensitive_name(name: str) -> bool:
         candidate = candidate[: -len(backup_suffix)]
 
 
+def is_reparse_point(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    if is_junction is not None and is_junction():
+        return True
+    try:
+        attributes = path.lstat().st_file_attributes
+    except (AttributeError, OSError):
+        return False
+    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+
 for relative in REQUIRED:
     if not (ROOT / relative).is_file():
         fail(f"missing required package file: {relative}")
@@ -105,14 +119,18 @@ for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").spli
     target = ROOT
     for part in parsed.parts:
         target = target / part
-        if target.is_symlink():
-            fail(f"symbolic links are not packaged: {relative}")
+        if is_reparse_point(target):
+            fail(f"symbolic links and junctions are not packaged: {relative}")
     try:
-        target.resolve().relative_to(ROOT.resolve())
+        resolved_relative = target.resolve().relative_to(ROOT.resolve())
     except ValueError:
         fail(f"package path resolves outside the package root: {relative}")
+    if any(part.lower() in SENSITIVE_DIRECTORIES for part in resolved_relative.parts[:-1]):
+        fail(f"sensitive directory cannot be packaged: {relative}")
     if not target.is_file():
         fail(f"manifest file does not exist: {relative}")
+    if target.stat().st_nlink > 1:
+        fail(f"hard linked files are not packaged: {relative}")
     manifest_entries.append(relative)
 
 if not set(REQUIRED).issubset(manifest_entries):

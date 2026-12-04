@@ -27,6 +27,7 @@ local function sameProfile(left, right)
 end
 local function updateProfile(userId, transform, failWrite, retryCallback)
     local stored = profiles[userId] or {coins=0, receipts={}}
+    local originalStored = copyProfile(stored)
     local beforeEffects = externalEffects
     local candidate = transform(copyProfile(stored))
     if retryCallback then
@@ -35,7 +36,7 @@ local function updateProfile(userId, transform, failWrite, retryCallback)
         candidate = secondCandidate
     end
     assert(externalEffects == beforeEffects, 'UpdateAsync transform performed external side effect')
-    assert(sameProfile(stored, profiles[userId] or stored), 'transform mutated stored profile')
+    assert(sameProfile(stored, originalStored), 'transform mutated stored profile')
     if failWrite then return false end
     profiles[userId] = candidate
     return true

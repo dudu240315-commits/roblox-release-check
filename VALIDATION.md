@@ -256,3 +256,11 @@ Local package validation and the expanded Windows regression passed. Symlink cre
 Three agents reviewed API accuracy, test coverage, and release usability. The client fixture's unknown-price case also exceeded the field-count limit, so it could pass even if unknown-key validation were removed. It now sends exactly four fields with one unrecognized key. The maintainer checklist also omitted that a chosen root `LICENSE` must be added to the explicit package manifest; both builder and validator now enforce that relationship, with disposable regression cases for an omitted and a listed license file.
 
 Package validation and the full package regression passed locally. This pass did not run the modified Luau client fixture in Studio; the unknown-key case is structurally reviewed but remains a manual Studio check.
+
+## Hardlink isolation and monetization wording review (2026-12-04)
+
+Three agents reviewed package security, Luau test quality, and Roblox API guidance. The package audit reproduced three filesystem issues: a listed hardlink could expose bytes from outside the repo, a Windows junction could route through a sensitive directory alias, and an output path could alias a package source. The builder and validator now reject multiply linked inputs and junction/reparse-point path components, and verify resolved paths stay outside sensitive directories. The builder also rejects an output that is the same file as a listed source. Regression cases cover an external hardlink, a junction into `.ssh`, output hardlinks, and output/source identity.
+
+The Roblox guide now says to apply pass benefits at runtime and avoid persisting pass ownership or benefits, because pass access can end after refunds or deletion. Subscription guidance distinguishes a successful status lookup with initial payment pending/failed (`IsSubscribed = false`) from a lookup error (unknown). The receipt fixture now snapshots the default first-time profile independently so its mutation check is meaningful.
+
+Local package validation and regression passed on Windows, including junction and hardlink cases. No Roblox Studio or live purchase/receipt was run in this pass.

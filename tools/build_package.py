@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import stat
 import sys
 import unicodedata
 import zipfile
@@ -53,6 +55,19 @@ def is_sensitive_name(name: str) -> bool:
         candidate = candidate[: -len(backup_suffix)]
 
 
+def is_reparse_point(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    is_junction = getattr(path, "is_junction", None)
+    if is_junction is not None and is_junction():
+        return True
+    try:
+        attributes = path.lstat().st_file_attributes
+    except (AttributeError, OSError):
+        return False
+    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+
 def package_files() -> list[Path]:
     if not MANIFEST.is_file():
         fail("missing tools/package_manifest.txt")
@@ -96,14 +111,18 @@ def package_files() -> list[Path]:
         current = ROOT
         for part in parsed.parts:
             current = current / part
-            if current.is_symlink():
-                fail(f"symbolic links are not packaged: {relative}")
+            if is_reparse_point(current):
+                fail(f"symbolic links and junctions are not packaged: {relative}")
         if not path.is_file():
             fail(f"manifest file is missing: {relative}")
+        if path.stat().st_nlink > 1:
+            fail(f"hard linked files are not packaged: {relative}")
         try:
-            path.resolve().relative_to(ROOT.resolve())
+            resolved_relative = path.resolve().relative_to(ROOT.resolve())
         except ValueError:
             fail(f"package path resolves outside the package root: {relative}")
+        if any(part.lower() in SENSITIVE_DIRECTORIES for part in resolved_relative.parts[:-1]):
+            fail(f"sensitive directory cannot be packaged: {relative}")
         entries.append((relative, path))
 
     missing = REQUIRED - seen
@@ -135,6 +154,8 @@ def main() -> None:
         fail("an output inside the package must be under dist/ so it cannot enter the archive")
 
     files = package_files()
+    if output.exists() and any(os.path.samefile(output, path) for path in files):
+        fail("output ZIP must not be the same file as a package source")
     relative_files = {path.relative_to(ROOT).as_posix() for path in files}
     missing = REQUIRED - relative_files
     if missing:

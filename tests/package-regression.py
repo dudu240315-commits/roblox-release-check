@@ -158,7 +158,66 @@ def main() -> None:
         else:
             print("SKIP: symlink case unavailable on this system")
 
-    print("PASS: allowlist excludes unlisted files and rejects sensitive directories/backups, path aliases/collisions, NTFS streams, traversal, drive, and UNC paths; protocol-relative links pass")
+        manifest.write_text(original_manifest, encoding="utf-8")
+        if sys.platform == "win32":
+            junction = repo / "sensitive-alias"
+            sensitive_directory = repo / ".ssh"
+            result = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(junction), str(sensitive_directory)],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode == 0:
+                manifest.write_text(original_manifest + "sensitive-alias/config\n", encoding="utf-8")
+                for args in (validate_args, build_args):
+                    checked = run(repo, *args)
+                    require(checked.returncode != 0, "a junction into a sensitive directory was accepted")
+                    require("junctions are not packaged" in checked.stderr, "missing junction diagnostic")
+                print("PASS: junction into a sensitive directory was rejected")
+            else:
+                print("SKIP: junction creation unavailable on this system")
+
+        manifest.write_text(original_manifest, encoding="utf-8")
+        hardlink = repo / "linked-secret.txt"
+        try:
+            hardlink.hardlink_to(outside_file)
+        except (NotImplementedError, OSError):
+            print("SKIP: hardlink case unavailable on this system")
+        else:
+            manifest.write_text(original_manifest + "linked-secret.txt\n", encoding="utf-8")
+            for args in (validate_args, build_args):
+                result = run(repo, *args)
+                require(result.returncode != 0, "a hardlink to an outside file was accepted")
+                require("hard linked files are not packaged" in result.stderr, "missing hardlink diagnostic")
+            print("PASS: hardlink to an outside file was rejected by both checks")
+
+        # A destination hardlinked to a source must be rejected before ZIP open can truncate it.
+        source = repo / "README.md"
+        source_before = source.read_bytes()
+        output_dir = repo / "dist"
+        output_dir.mkdir(exist_ok=True)
+        linked_output = output_dir / "output.zip"
+        try:
+            linked_output.hardlink_to(source)
+        except (NotImplementedError, OSError):
+            print("SKIP: output hardlink case unavailable on this system")
+        else:
+            result = run(repo, "tools/build_package.py", "--output", str(linked_output))
+            require(result.returncode != 0, "output hardlink to a package source was accepted")
+            require(source.read_bytes() == source_before, "output hardlink truncated its source file")
+        linked_output.unlink(missing_ok=True)
+
+        same_output_source = output_dir / "source.txt"
+        same_output_source.write_text("placeholder source\n", encoding="utf-8")
+        manifest.write_text(original_manifest + "dist/source.txt\n", encoding="utf-8")
+        source_before = same_output_source.read_bytes()
+        result = run(repo, "tools/build_package.py", "--output", str(same_output_source))
+        require(result.returncode != 0, "builder overwrote a manifest-listed output source")
+        require("output ZIP must not be the same file" in result.stderr, "missing output/source diagnostic")
+        require(same_output_source.read_bytes() == source_before, "builder truncated its output source")
+
+    print("PASS: allowlist excludes unlisted files and rejects sensitive directories/backups, hardlinks, path aliases/collisions, NTFS streams, traversal, drive, and UNC paths; protocol-relative links pass")
 
 
 if __name__ == "__main__":
