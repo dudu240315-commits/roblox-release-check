@@ -217,3 +217,9 @@ Added an in-experience subscription review path. It checks server-confirmed enti
 
 Local validation passed with 19 required files; the package regression passed for unlisted files, `.env` variants, parent traversal, Windows drive and UNC paths. The local Windows environment did not allow the symlink test, so it was skipped locally; [Linux CI run #46](https://github.com/dudu240315-commits/roblox-release-check/actions/runs/47331179859) ran the case and rejected the outside-file symlink. Roblox Studio, live subscription purchases, and Dashboard settings were not tested in this pass.
 
+## API wording and maintainer checklist review (2026-12-04)
+
+Three agents reviewed API accuracy, package regression coverage, and release documentation. One found a documentation error: `AreAdsAllowed` is returned in the dictionary from `PolicyService:GetPolicyInfoForPlayerAsync()`, not as a service property. Corrected the immersive-ad guidance and verified it against [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService) and [immersive-ad guidance](https://create.roblox.com/docs/production/monetization/immersive-ads). The publishing checklist now links a known passing baseline and tells maintainers to verify the run for each current commit. The package review found no further concrete bypass; it noted the validator and builder duplicate allowlist checks, which remain covered by shared regression cases.
+
+Local checks passed: 19 required files, package regression, and two byte-identical 20-file ZIP builds with valid CRCs. Windows did not allow local symlink creation, so that case was skipped here; the prior Linux CI run verified the symlink rejection. No Roblox Studio or live ad/subscription transaction was exercised.
+

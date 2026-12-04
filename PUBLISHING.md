@@ -13,7 +13,7 @@ Repository: [github.com/dudu240315-commits/roblox-release-check](https://github.
 ## Remaining maintainer decisions
 
 1. **Choose a license.** No license is included because reuse permissions are your choice. Add the complete license text in a root `LICENSE` file and update the reminder in README. Without a license, GitHub users may view and fork the public repository under GitHub's platform terms, but you have not granted general permission to reuse, modify, or distribute the work.
-2. The initial published package passed the [`Validate package` workflow](https://github.com/dudu240315-commits/roblox-release-check/actions/runs/45880011745). Confirm the workflow passes again after future changes. CI validates packaging only; it does not run Roblox Studio fixtures.
+2. The prior verified baseline passed [`Validate package` workflow run #47](https://github.com/dudu240315-commits/roblox-release-check/actions/runs/47331372202). For every new change, confirm the Actions run attached to the current commit succeeds before sharing its artifact. CI validates packaging only; it does not run Roblox Studio fixtures.
 3. Add a release tag only after deciding the license and checking the published files.
 
 ## What CI covers
