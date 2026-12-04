@@ -58,6 +58,19 @@ def main() -> None:
 
         manifest = repo / "tools/package_manifest.txt"
         original_manifest = manifest.read_text(encoding="utf-8")
+        license_file = repo / "LICENSE"
+        license_file.write_text("placeholder license text for a disposable regression only\n", encoding="utf-8")
+        for args in (validate_args, build_args):
+            result = run(repo, *args)
+            require(result.returncode != 0, "an unlisted LICENSE file was accepted")
+            require("LICENSE exists but is not listed" in result.stderr, "missing LICENSE manifest diagnostic")
+        manifest.write_text(original_manifest + "LICENSE\n", encoding="utf-8")
+        for args in (validate_args, build_args):
+            result = run(repo, *args)
+            require(result.returncode == 0, f"a listed LICENSE file was rejected:\n{result.stderr}")
+        manifest.write_text(original_manifest, encoding="utf-8")
+        license_file.unlink()
+
         manifest.write_text(original_manifest + ".env.local\n", encoding="utf-8")
         for args in (validate_args, build_args):
             result = run(repo, *args)

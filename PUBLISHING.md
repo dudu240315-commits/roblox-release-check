@@ -12,7 +12,7 @@ Repository: [github.com/dudu240315-commits/roblox-release-check](https://github.
 
 ## Remaining maintainer decisions
 
-1. **Choose a license.** No license is included because reuse permissions are your choice. Add the complete license text in a root `LICENSE` file and update the reminder in README. Without a license, GitHub users may view and fork the public repository under GitHub's platform terms, but you have not granted general permission to reuse, modify, or distribute the work.
+1. **Choose a license.** No license is included because reuse permissions are your choice. Add the complete license text in a root `LICENSE` file, add `LICENSE` to `tools/package_manifest.txt` so it appears in the install ZIP, and update the reminder in README. The package validator now rejects a root license file that is omitted from the manifest. Without a license, GitHub users may view and fork the public repository under GitHub's platform terms, but you have not granted general permission to reuse, modify, or distribute the work.
 2. For every change, confirm the Actions run attached to the current `main` commit succeeds before sharing its artifact. Verify the artifact's run and commit SHA; pull-request artifacts are review builds. CI validates packaging only; it does not run Roblox Studio fixtures.
 3. Add a release tag only after deciding the license and checking the published files.
 

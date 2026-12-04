@@ -250,3 +250,9 @@ Three agents reviewed package code, Luau fixtures, and skill guidance. The packa
 The skill-flow audit found that general client/server authority, payload, replay, and rate-state checks sat under the cross-server heading; they are now placed in the universal client/server boundary section. The fixture audit found that the receipt test stopped on the first simulated external side effect, so it did not prove a callback retry repeated it. The mock now invokes the transform twice before asserting, and checks the side-effect counter reached two.
 
 Local package validation and the expanded Windows regression passed. Symlink creation remains unavailable on this Windows host and is covered by the Ubuntu CI job. No Roblox Studio or live receipt processing was run in this pass.
+
+## Remote-test isolation and license packaging (2026-12-04)
+
+Three agents reviewed API accuracy, test coverage, and release usability. The client fixture's unknown-price case also exceeded the field-count limit, so it could pass even if unknown-key validation were removed. It now sends exactly four fields with one unrecognized key. The maintainer checklist also omitted that a chosen root `LICENSE` must be added to the explicit package manifest; both builder and validator now enforce that relationship, with disposable regression cases for an omitted and a listed license file.
+
+Package validation and the full package regression passed locally. This pass did not run the modified Luau client fixture in Studio; the unknown-key case is structurally reviewed but remains a manual Studio check.

@@ -141,7 +141,7 @@ local invalid = {
     {name='over maximum', payload=request({quantity=6}), reason='quantity'},
     {name='numeric string', payload=request({quantity='1'}), reason='quantity'},
     {name='long ID', payload=request({id=string.rep('x',33)}), reason='id'},
-    {name='extra price', payload=request({price=0}), reason='schema'},
+    {name='unknown key within field limit', payload={target=uid,item='Sword',quantity=1,price=0}, reason='schema'},
     {name='table ID', payload=request({id={}}), reason='id'},
     {name='nil request', reason='schema'},
     {name='missing owner', payload=missing('target'), reason='owner'},

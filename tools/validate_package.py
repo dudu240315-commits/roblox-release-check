@@ -117,6 +117,8 @@ for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").spli
 
 if not set(REQUIRED).issubset(manifest_entries):
     fail("package manifest does not include all required package files")
+if (ROOT / "LICENSE").is_file() and "LICENSE" not in manifest_entries:
+    fail("LICENSE exists but is not listed in the package manifest")
 
 for path in ROOT.rglob("*"):
     if path.is_dir() and path.name == "__pycache__":

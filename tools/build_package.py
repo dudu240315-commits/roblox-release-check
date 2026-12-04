@@ -109,6 +109,8 @@ def package_files() -> list[Path]:
     missing = REQUIRED - seen
     if missing:
         fail("manifest is missing required files: " + ", ".join(sorted(missing)))
+    if (ROOT / "LICENSE").is_file() and "LICENSE" not in seen:
+        fail("LICENSE exists but is not listed in the package manifest")
     entries.sort(key=lambda item: item[0])
     files = [path for _, path in entries]
     return files

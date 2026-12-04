@@ -97,7 +97,7 @@ Client, regression, and receipt runners print JSON with the `[Roblox Release Che
 
 This skill is published at [github.com/dudu240315-commits/roblox-release-check](https://github.com/dudu240315-commits/roblox-release-check). Suggested topics: `roblox`, `luau`, `codex`, `ai-skills`, `code-review`.
 
-No license is selected in this package. Before encouraging reuse or accepting contributions, choose a license that matches your intended permissions and add a `LICENSE` file with your chosen attribution. This project is independent and is not affiliated with Roblox.
+No license is selected in this package. Before encouraging reuse or accepting contributions, choose a license that matches your intended permissions, add the complete `LICENSE` file, and add `LICENSE` to `tools/package_manifest.txt` so the install ZIP carries the same terms. The validator requires the manifest entry whenever a root license file exists. This project is independent and is not affiliated with Roblox.
 
 ## Validation and contributions
 
