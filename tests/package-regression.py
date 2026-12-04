@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Exercise the package allowlist using a disposable copy of this repository."""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+
+
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(repo: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, *arguments],
+        cwd=repo,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def main() -> None:
+    with tempfile.TemporaryDirectory(prefix="roblox-release-check-") as temp_name:
+        temp_root = Path(temp_name)
+        repo = temp_root / "roblox-release-check"
+        shutil.copytree(
+            SOURCE_ROOT,
+            repo,
+            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "*.pyo", "dist"),
+        )
+        archive = temp_root / "install.zip"
+        validate_args = ("tools/validate_package.py",)
+        build_args = ("tools/build_package.py", "--output", str(archive))
+
+        for result in (run(repo, *validate_args), run(repo, *build_args)):
+            require(result.returncode == 0, f"baseline failed:\n{result.stdout}\n{result.stderr}")
+
+        # Unlisted local secrets and notes must stay out of the archive.
+        local_secret = repo / ".env.local"
+        local_secret.write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
+        result = run(repo, *build_args)
+        require(result.returncode == 0, f"unlisted file blocked the build:\n{result.stderr}")
+        with zipfile.ZipFile(archive) as package:
+            require(
+                all(not name.endswith("/.env.local") for name in package.namelist()),
+                "unlisted .env.local entered the archive",
+            )
+
+        manifest = repo / "tools/package_manifest.txt"
+        original_manifest = manifest.read_text(encoding="utf-8")
+        manifest.write_text(original_manifest + ".env.local\n", encoding="utf-8")
+        for args in (validate_args, build_args):
+            result = run(repo, *args)
+            combined = result.stdout + result.stderr
+            require(result.returncode != 0, "a listed .env.local was accepted")
+            require("sensitive file cannot be packaged" in combined, "missing sensitive-file diagnostic")
+
+        manifest.write_text(original_manifest + "../outside.txt\n", encoding="utf-8")
+        for args in (validate_args, build_args):
+            result = run(repo, *args)
+            combined = result.stdout + result.stderr
+            require(result.returncode != 0, "a parent-traversal path was accepted")
+            require("unsafe package path" in combined, "missing unsafe-path diagnostic")
+
+    print("PASS: package allowlist excludes unlisted files and rejects .env variants and traversal paths")
+
+
+if __name__ == "__main__":
+    main()
+

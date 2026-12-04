@@ -1,6 +1,6 @@
 # Roblox Release Check
 
-A practical AI skill for Roblox creators: find risky code before players do, including client-triggered interactions, player-written text and chat surfaces, cross-server messaging and temporary state, replicated data exposure, cross-place teleports, movement/physics paths, third-party models, HTTP/API integrations, and monetization flows such as developer products, game passes, and paid random rewards.
+A practical AI skill for Roblox creators: find risky code before players do, including client-triggered interactions, player-written text and chat surfaces, cross-server messaging and temporary state, replicated data exposure, cross-place teleports, movement/physics paths, third-party models, HTTP/API integrations, and monetization flows such as developer products, game passes, paid random rewards, and rewarded video ads.
 
 It guides an assistant through exploitable remote handlers, potential data loss, lifecycle bugs, and performance concerns, then produces prioritized findings with evidence and focused fixes. Reports follow the user's language, including Hebrew.
 
@@ -18,7 +18,11 @@ Cross-server checks cover best-effort messages and temporary MemoryStore data, i
 
 Paid random item checks trace Robux-funded currency, odds disclosure, and player-specific PolicyService restrictions. Random rewards that do not use Robux or Robux-purchased currency are distinguished from paid random items.
 
+Rewarded video checks trace client availability UI, player opt-in, server ad playback, and receipt-backed rewards. The skill does not grant from the client's completion claim or the ad presentation result.
+
 Player-text review also checks saved text when it is loaded for later display: stored input must be filtered for its intended audience before it is sent to any client.
+
+For release-readiness checks, the skill can also review sanitized Creator Dashboard settings such as place access, HTTP permissions, maturity questionnaire answers, and ad eligibility. Settings not supplied remain unassessed; the skill never asks for passwords, verification codes, or identity documents.
 
 This is an instruction-based skill, not a Roblox Studio plugin or a standalone scanner. It needs an AI assistant and access to your project code. Studio tools are optional; runtime tests require an appropriate Roblox environment. It does not certify an experience as secure.
 
@@ -73,6 +77,9 @@ Illustrative output, not a finding from a real project:
 - `references/review-guide.md`: focused checks and official Roblox sources.
 - `agents/openai.yaml`: Codex display metadata and suggested prompt.
 - `tools/build_package.py`: reproducible ZIP builder with archive-content and CRC checks.
+- `tools/package_manifest.txt`: explicit ZIP allowlist; unlisted local files stay out of the package.
+- `tests/package-regression.py`: checks that unlisted files are excluded and `.env` variants or unsafe paths are rejected.
+- `tools/package_manifest.txt`: explicit allowlist of files included in the install ZIP; unlisted local files are excluded.
 - `VALIDATION.md`: historical test runs and limitations; read the latest section for current results.
 - `tests/studio-regression.luau`: reproducible synthetic regression checks; run on the server in an isolated Studio Play session. It intentionally reproduces defects before checking corrected behavior and does not access live data stores.
 - `tests/failure-regression.luau`: server-only NaN and lock-failure reproduction with corrected cases.
@@ -93,15 +100,16 @@ No license is selected in this package. Before encouraging reuse or accepting co
 
 ## Validation and contributions
 
-The GitHub Actions workflow runs a lightweight package check on pushes and pull requests. Run the same check locally from this folder:
+The GitHub Actions workflow checks the package and runs the allowlist regression against a disposable copy on pushes and pull requests. Run both checks locally from this folder:
 
 ```sh
 python tools/validate_package.py
+python tests/package-regression.py
 ```
 
 It checks required files, metadata, unfinished TODO placeholders, and local Markdown links. It does not run Luau or Roblox Studio tests and does not assess whether security findings are correct. See [PUBLISHING.md](PUBLISHING.md) for the release checklist, [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance, and [SECURITY.md](SECURITY.md) for private vulnerability reporting guidance.
 
-Build the same top-level-folder ZIP locally with `python tools/build_package.py --output ../roblox-release-check.zip`. GitHub Actions also uploads this ZIP as a 14-day workflow artifact; it is not a GitHub Release asset.
+Build the same top-level-folder ZIP locally with `python tools/build_package.py --output ../roblox-release-check.zip`. The builder includes only files listed in `tools/package_manifest.txt`, rejects common credential files including `.env.local`, and verifies archive paths and CRC. Add new distributable files to the manifest deliberately. GitHub Actions also uploads this ZIP as a 14-day workflow artifact; it is not a GitHub Release asset.
 
 To download the CI artifact, open a successful workflow run and select `roblox-release-check` under Artifacts. The workflow checks the package and builds the archive; it does not run Roblox Studio or moderation/monetization flows.
 

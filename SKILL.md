@@ -28,6 +28,8 @@ Read [references/review-guide.md](references/review-guide.md) for the relevant c
 - When projects include Creator Store/Toolbox models or third-party packages, inspect their scripts, dynamic code loading, and granted capabilities; report a concrete reachable risk or mark an unverified source for review, not as a confirmed backdoor by itself.
 - For game passes, trace server-side ownership checks through benefit grants and later use; distinguish temporary access from permanent rewards when trials are enabled.
 - For paid random rewards, trace Robux-funded currency, actual odds disclosure, `PolicyService` restrictions, and trade access; do not assume a random reward is paid without checking the currency source.
+- For rewarded videos, trace availability, opt-in, server ad playback, and receipt-backed grants; never grant from client input or `ShowAdResult`.
+- For release reviews that include Creator Dashboard settings, compare the supplied, sanitized settings with the actual experience behavior; mark unavailable settings as not assessed and never ask for account credentials or verification codes.
 - For multi-place experiences, trace teleport payloads and access decisions from source to destination; treat client-visible teleport data as context, not proof of currency, inventory, or permission.
 - Trace consequential `ProximityPrompt`, `ClickDetector`, and `DragDetector` handlers as client-triggerable entry points; use the reference guidance for their event-specific server checks.
 - For games where physics or movement changes rewards/combat/shared state, trace network ownership and `Touched` paths; account for legitimate teleports, vehicles, and latency before suggesting movement thresholds.

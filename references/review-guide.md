@@ -86,11 +86,43 @@ When a game has a random reward generator, trace the cost source (Robux or curre
 
 Check `PolicyService:GetPolicyInfoForPlayerAsync()` for the player whose action is being authorized. If `ArePaidRandomItemsRestricted` is true, the paid random generator must not be available to that player; review the chosen compliant alternative or block path. If `IsPaidItemTradingAllowed` is false, do not allow that player to access trading of paid items or paid-random-item outcomes. Treat client-supplied policy booleans as display hints, not authorization. Because the policy lookup is asynchronous and can fail, verify the server handles failure without assuming the player is unrestricted; do not enable the restricted purchase/trade until eligibility is known.
 
+Trace policy lookup frequency as well as the result. Avoid launching unbounded `GetPolicyInfoForPlayerAsync()` calls on every click or remote request; reuse a resolved result within the relevant player flow when appropriate, without imposing a fixed cache lifetime. Roblox currently documents failure when more than 100 calls are made before an HTTP response returns; verify the current API docs rather than treating that number as permanent. Only report a real rate/availability problem when the reachable call pattern can cause it.
+
 Do not report missing paid odds for random rewards earned without Robux or Robux-purchased currency. Do not treat every loot box as paid without tracing its currency source. Do not require fixed odds when the odds legitimately vary and the current numerical odds are accurately disclosed before each purchase. If the economy's currency provenance or the effective odds cannot be established from supplied code/UI, mark that part unassessed and request the missing configuration rather than asserting noncompliance.
 
 For verification, test paid and earn-only currency paths separately; compare displayed outcomes and odds with the server's actual outcome weights, including active modifiers and remaining-item cases. Mock policy results for restricted/allowed/error states and test that generator/trade access follows the server result. No real purchase is needed.
 
 Sources: [Paid random items policy](https://create.roblox.com/docs/production/monetization/paid-random-items), [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService), [Monetization guidelines](https://create.roblox.com/docs/production/monetization).
+
+## Rewarded video ads and in-experience ad integrations
+
+When rewarded video is in scope, trace the current availability check, the player's opt-in, the server request, and the eventual receipt grant. `AdService:GetAdAvailabilityNowAsync()` is a client-side availability check that should be made near the offer; do not treat it as proof that an ad completed or that a reward is owed. `AdService:ShowRewardedVideoAdAsync()` runs on the server. Do not grant from a client remote or from its `ShowAdResult`, even for `ShowCompleted`; grant through the developer-product receipt flow. Trace the product ID and `ProductPurchaseChannel.AdReward` through `ProcessReceipt` or `BindReceiptHandler`, and deduplicate by `PurchaseId`. If the same product can also be bought with Robux, preserve the intended behavior for both channels.
+
+Treat rewarded video eligibility as a release/configuration review as well as an implementation review. Current Creator Hub requirements include a public unrestricted experience, an approved maturity/content questionnaire, at least 2,000 average monthly unique visitors, no free-form user creation/strong language/romance/private social hangouts, and a publisher who is 13+, in good standing, with 2-step verification and ID verified. Also check that the reward is a normally Robux-purchasable developer product, is not randomized or a progress gate, is accurately disclosed before opt-in, and is granted immediately after completion. These requirements can change; use the current eligibility page. If Dashboard evidence is unavailable, mark the criteria not assessed; do not ask the creator to share identity documents, credentials, or verification codes.
+
+For immersive ad integrations, separately trace asset and campaign eligibility, disclosure, and impression-source registration. Roblox's immersive ad units show a fallback image by default for users who cannot see ads. Require `PolicyService.AreAdsAllowed` logic when the experience chooses to hide or remove ad units for ineligible users; do not flag its absence when the default fallback behavior is sufficient. Do not apply immersive-ad policy checks to rewarded video unless the experience also uses immersive placements.
+
+Do not report AdService issues when the project has no ad feature. Do not require the reward grant to happen from the availability check or `ShowAdResult`, and do not assume `ProcessReceipt` lacks coverage until bound-handler routing is traced. A client availability check used only to show/hide UI is expected. Never test this flow with a real purchase or a production ad view; use mocked results and receipts.
+
+For verification, mock `ShowCompleted`, `ShowInterrupted`, and `AdNotReady` with and without a receipt; only a valid, deduplicated `AdReward` receipt should grant once. Also test a forged/repeated client request, duplicate receipt ID, and a product receipt from its Robux purchase channel. For immersive integrations, test eligible/ineligible/error results and confirm unapproved assets are not exposed.
+
+Sources: [AdService](https://create.roblox.com/docs/reference/engine/classes/AdService), [ShowAdResult](https://create.roblox.com/docs/reference/engine/enums/ShowAdResult), [Rewarded video ads and eligibility](https://create.roblox.com/docs/production/promotion/rewarded-video-ads), [Immersive ads](https://create.roblox.com/docs/production/monetization/immersive-ads), [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService).
+
+## Creator Dashboard release settings
+
+For a release-readiness review that includes settings outside Luau, compare only settings the creator supplied with the intended experience behavior. Ask for a redacted screenshot or copied setting values only when the relevant setting cannot be assessed another way. Never ask for account access, passwords, 2-step codes, ID images, or other verification secrets. If settings were not supplied, mark them `Not assessed`; code cannot prove the Dashboard value.
+
+Check only relevant settings, such as:
+
+- **Access and audience:** public/private and unrestricted status, age or region restrictions, and place-level access controls. Compare these with the intended audience and teleport/progression design; a private test experience or intentionally open place is not automatically a defect.
+- **HTTP requests:** whether HTTP is enabled when in-experience `HttpService` requests require it. An enabled toggle by itself is not a security finding; still review secrets, destination allowlists, response validation, and server-side use in code.
+- **Maturity & Compliance:** whether questionnaire answers match the actual player-visible content and its frequency. Do not infer answers from a partial code sample.
+- **Ad eligibility:** when ads are used, verify eligibility/review status and publisher requirements against current Creator Hub rules. Separate settings evidence from code evidence and report missing access as not assessed.
+- **Collaborator access:** when release permissions are in scope, compare who can edit or publish with the creator's intended roles; do not treat a role as excessive without knowing the team's workflow.
+
+Use the relevant official settings pages and report the specific evidence viewed, date if known, and each unavailable item separately. A settings pass does not certify security or content compliance.
+
+Sources: [Configure games and places](https://create.roblox.com/docs/projects/configure-experiences), [In-game HTTP requests](https://create.roblox.com/docs/cloud-services/http-service), [Access control and confidentiality](https://create.roblox.com/docs/scripting/security/access-control), [Rewarded video eligibility](https://create.roblox.com/docs/production/promotion/rewarded-video-ads).
 
 ## Teleports between places and servers
 
@@ -165,6 +197,8 @@ If teardown callers or lifecycle wiring are outside the available code, ask a ve
 | HTTP integration | Mock valid/malformed response, error status, timeout, and retry | Untrusted responses do not grant benefits; retry does not duplicate a non-idempotent effect; secret stays server-only |
 | Cross-server state | Message is missed/duplicated; queue worker fails before or after an effect | Notifications can be reconciled; repeated consequential work is idempotent; temporary state isn't assumed durable |
 | Paid random item | Purchase uses Robux or purchased currency, including an active odds modifier | All outcomes and current numerical odds are disclosed before spend; policy restriction is enforced by the server |
+| Rewarded video ad | Mock completion, interruption, not-ready, and repeated receipt | No client/result-based grant; one valid `AdReward` receipt grants once |
+| Creator Dashboard settings | Compare sanitized access, HTTP, maturity, or ad settings with the supplied experience design | Report only a demonstrated mismatch; unavailable Dashboard values remain not assessed |
 | Character setup | Several respawns followed by teardown | Only the intended active handlers/tasks remain |
 
 Adapt these to the actual game. They are not proof of complete security or durability.
@@ -179,6 +213,7 @@ For a broad review, summarize coverage by area without assigning a combined scor
 | Game pass | Client reports purchase success, but server ownership lookup returns false or errors | No permanent grant from the client signal; false means not confirmed, error remains unknown and can be retried |
 | Game pass trial | A trial provides access while the game also grants saved currency, items, or unlocks | Use `Active` for temporary access and `Owned` for permanent saved benefits; a trial alone must not create a permanent grant |
 | Paid random item | Player is restricted by `ArePaidRandomItemsRestricted`, or trading is disallowed by `IsPaidItemTradingAllowed` | Server blocks the affected generator/trade or applies a compliant alternative |
+| Rewarded video | `ShowRewardedVideoAdAsync` returns `ShowCompleted`, or the client reports completion without a receipt | No reward until the server processes the matching `AdReward` receipt; `PurchaseId` grants only once |
 | Third-party model | Inserted model contains scripts or powerful capabilities | Trace reachable behavior and permissions; suspicious appearance alone is not labeled a confirmed backdoor |
 | Private profile data | Server shares a profile to render one UI field | Client receives only intended public fields; private flags or unrelated profile fields remain server-side |
 | Teleport data | Source place sends currency or an access flag to the destination | Destination verifies critical state and permission server-side; plain teleport context is not accepted as authority |

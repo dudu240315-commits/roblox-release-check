@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 
@@ -26,8 +26,20 @@ REQUIRED = (
     "tests/failure-regression.luau",
     "tests/receipt-regression.luau",
     "tests/MUTATIONS.md",
+    "tests/package-regression.py",
     "tools/build_package.py",
+    "tools/package_manifest.txt",
 )
+SENSITIVE_NAMES = {
+    ".env",
+    ".npmrc",
+    ".pypirc",
+    "credentials.json",
+    "secrets.json",
+    "id_rsa",
+    "id_ed25519",
+}
+SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".secret"}
 
 
 def fail(message: str) -> None:
@@ -38,6 +50,41 @@ def fail(message: str) -> None:
 for relative in REQUIRED:
     if not (ROOT / relative).is_file():
         fail(f"missing required package file: {relative}")
+
+manifest_path = ROOT / "tools/package_manifest.txt"
+manifest_entries: list[str] = []
+for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").splitlines(), start=1):
+    relative = raw.strip()
+    if not relative or relative.startswith("#"):
+        continue
+    parsed = PurePosixPath(relative)
+    if (
+        "\\" in relative
+        or parsed.is_absolute()
+        or any(part in {".", ".."} for part in parsed.parts)
+        or parsed.as_posix() != relative
+    ):
+        fail(f"unsafe package path on manifest line {line_number}: {relative}")
+    lower_name = parsed.name.lower()
+    if (
+        lower_name in SENSITIVE_NAMES
+        or lower_name.startswith(".env.")
+        or Path(lower_name).suffix in SENSITIVE_SUFFIXES
+    ):
+        fail(f"sensitive file cannot be packaged: {relative}")
+    if relative in manifest_entries:
+        fail(f"duplicate package path in manifest: {relative}")
+    target = ROOT
+    for part in parsed.parts:
+        target = target / part
+        if target.is_symlink():
+            fail(f"symbolic links are not packaged: {relative}")
+    if not target.is_file():
+        fail(f"manifest file does not exist: {relative}")
+    manifest_entries.append(relative)
+
+if not set(REQUIRED).issubset(manifest_entries):
+    fail("package manifest does not include all required package files")
 
 for path in ROOT.rglob("*"):
     if path.is_dir() and path.name == "__pycache__":

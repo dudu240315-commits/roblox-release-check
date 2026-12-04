@@ -10,14 +10,24 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT.parent / f"{ROOT.name}.zip"
-EXCLUDED_DIRS = {".git", "__pycache__", "dist"}
-EXCLUDED_SUFFIXES = {".pyc", ".pyo"}
+MANIFEST = ROOT / "tools/package_manifest.txt"
 REQUIRED = {
     "SKILL.md",
     "README.md",
     "agents/openai.yaml",
     "references/review-guide.md",
+    "tools/package_manifest.txt",
 }
+SENSITIVE_NAMES = {
+    ".env",
+    ".npmrc",
+    ".pypirc",
+    "credentials.json",
+    "secrets.json",
+    "id_rsa",
+    "id_ed25519",
+}
+SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".secret"}
 
 
 def fail(message: str) -> None:
@@ -26,16 +36,49 @@ def fail(message: str) -> None:
 
 
 def package_files() -> list[Path]:
-    files: list[Path] = []
-    for path in ROOT.rglob("*"):
-        relative = path.relative_to(ROOT)
-        if any(part in EXCLUDED_DIRS for part in relative.parts):
+    if not MANIFEST.is_file():
+        fail("missing tools/package_manifest.txt")
+
+    entries: list[tuple[str, Path]] = []
+    seen: set[str] = set()
+    for line_number, raw in enumerate(MANIFEST.read_text(encoding="utf-8").splitlines(), start=1):
+        relative = raw.strip()
+        if not relative or relative.startswith("#"):
             continue
-        if path.is_symlink():
-            fail(f"symbolic links are not packaged: {relative.as_posix()}")
-        if path.is_file() and path.suffix.lower() not in EXCLUDED_SUFFIXES:
-            files.append(path)
-    files.sort(key=lambda item: item.relative_to(ROOT).as_posix())
+        parsed = PurePosixPath(relative)
+        if (
+            "\\" in relative
+            or parsed.is_absolute()
+            or any(part in {".", ".."} for part in parsed.parts)
+            or parsed.as_posix() != relative
+        ):
+            fail(f"unsafe package path on manifest line {line_number}: {relative}")
+        if relative in seen:
+            fail(f"duplicate package path on manifest line {line_number}: {relative}")
+        seen.add(relative)
+        lower_name = parsed.name.lower()
+        if (
+            lower_name in SENSITIVE_NAMES
+            or lower_name.startswith(".env.")
+            or Path(lower_name).suffix in SENSITIVE_SUFFIXES
+        ):
+            fail(f"sensitive file cannot be packaged: {relative}")
+
+        path = ROOT.joinpath(*parsed.parts)
+        current = ROOT
+        for part in parsed.parts:
+            current = current / part
+            if current.is_symlink():
+                fail(f"symbolic links are not packaged: {relative}")
+        if not path.is_file():
+            fail(f"manifest file is missing: {relative}")
+        entries.append((relative, path))
+
+    missing = REQUIRED - seen
+    if missing:
+        fail("manifest is missing required files: " + ", ".join(sorted(missing)))
+    entries.sort(key=lambda item: item[0])
+    files = [path for _, path in entries]
     return files
 
 
