@@ -207,3 +207,13 @@ Hardened both the ZIP builder and validator against `.env.*` names. Added `tests
 
 Local results: package validator passed with 19 required files; package regression passed; the 20-file ZIP passed its CRC check; two consecutive builds were byte-identical. These checks cover package handling and documentation structure only. No Studio session, live ad, purchase, or Creator Dashboard settings were exercised. No current secret leak was found, and the repository still has no chosen reuse license.
 
+## Subscription review and cross-platform package paths (2026-12-04)
+
+Three agents reviewed the package security boundary, monetization feature coverage, and install documentation. They found a Windows-specific archive escape: a drive-prefixed manifest path such as `C:/outside.txt` passed the POSIX-only checks and could resolve outside the package on Windows. They also caught a duplicated package-manifest bullet in the README. No outside secret was found in the manifest.
+
+Both package checks now reject Windows drive, drive-relative, and UNC paths, and verify resolved manifest targets stay inside the package root. Expanded the disposable-copy regression to cover POSIX traversal, Windows paths, `.env.local`, unlisted-file exclusion, and symlinks when the operating system allows creating them. Removed the duplicate README entry.
+
+Added an in-experience subscription review path. It checks server-confirmed entitlement, status-change reconciliation, eligibility, canceled-but-still-paid terms, independent subscriptions, and fail-safe handling of lookup errors. This remains a code-review workflow rather than an automated billing test. Cross-checked against current [Roblox subscriptions](https://create.roblox.com/docs/production/monetization/subscriptions), [MarketplaceService](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService), and [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService) documentation.
+
+Local validation passed with 19 required files; the package regression passed for unlisted files, `.env` variants, parent traversal, Windows drive and UNC paths. The local Windows environment did not allow the symlink test, so that case was skipped locally and is expected to run on the Linux CI runner. Roblox Studio, live subscription purchases, and Dashboard settings were not tested in this pass.
+

@@ -64,14 +64,34 @@ def main() -> None:
             require(result.returncode != 0, "a listed .env.local was accepted")
             require("sensitive file cannot be packaged" in combined, "missing sensitive-file diagnostic")
 
-        manifest.write_text(original_manifest + "../outside.txt\n", encoding="utf-8")
-        for args in (validate_args, build_args):
-            result = run(repo, *args)
-            combined = result.stdout + result.stderr
-            require(result.returncode != 0, "a parent-traversal path was accepted")
-            require("unsafe package path" in combined, "missing unsafe-path diagnostic")
+        for unsafe_path in ("../outside.txt", "C:/outside.txt", "C:outside.txt", "//server/share/outside.txt"):
+            manifest.write_text(original_manifest + unsafe_path + "\n", encoding="utf-8")
+            for args in (validate_args, build_args):
+                result = run(repo, *args)
+                combined = result.stdout + result.stderr
+                require(result.returncode != 0, f"unsafe path was accepted: {unsafe_path}")
+                require("unsafe package path" in combined, "missing unsafe-path diagnostic")
 
-    print("PASS: package allowlist excludes unlisted files and rejects .env variants and traversal paths")
+        outside_file = temp_root / "outside.txt"
+        outside_file.write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
+        symlink = repo / "outside-link.txt"
+        try:
+            symlink.symlink_to(outside_file)
+        except (NotImplementedError, OSError):
+            symlink_supported = False
+        else:
+            symlink_supported = True
+        if symlink_supported:
+            manifest.write_text(original_manifest + "outside-link.txt\n", encoding="utf-8")
+            for args in (validate_args, build_args):
+                result = run(repo, *args)
+                require(result.returncode != 0, "a symlink to an outside file was accepted")
+                require("symbolic links are not packaged" in result.stderr, "missing symlink diagnostic")
+            print("PASS: symlink to an outside file was rejected by both checks")
+        else:
+            print("SKIP: symlink case unavailable on this system")
+
+    print("PASS: allowlist excludes unlisted files and rejects .env variants, traversal, drive, and UNC paths")
 
 
 if __name__ == "__main__":

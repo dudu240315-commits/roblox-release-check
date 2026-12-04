@@ -27,6 +27,7 @@ Read [references/review-guide.md](references/review-guide.md) for the relevant c
 - Trace information that should stay private through replication and remote responses; verify what each client can read instead of treating every replicated value as sensitive.
 - When projects include Creator Store/Toolbox models or third-party packages, inspect their scripts, dynamic code loading, and granted capabilities; report a concrete reachable risk or mark an unverified source for review, not as a confirmed backdoor by itself.
 - For game passes, trace server-side ownership checks through benefit grants and later use; distinguish temporary access from permanent rewards when trials are enabled.
+- For recurring in-experience subscriptions, confirm entitlement with server-side status and reconcile benefits when status changes; do not grant from a purchase prompt or confuse renewal intent with active access.
 - For paid random rewards, trace Robux-funded currency, actual odds disclosure, `PolicyService` restrictions, and trade access; do not assume a random reward is paid without checking the currency source.
 - For rewarded videos, trace availability, opt-in, server ad playback, and receipt-backed grants; never grant from client input or `ShowAdResult`.
 - For release reviews that include Creator Dashboard settings, compare the supplied, sanitized settings with the actual experience behavior; mark unavailable settings as not assessed and never ask for account credentials or verification codes.

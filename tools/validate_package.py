@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import unquote
 
 
@@ -58,9 +58,12 @@ for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").spli
     if not relative or relative.startswith("#"):
         continue
     parsed = PurePosixPath(relative)
+    windows_path = PureWindowsPath(relative)
     if (
         "\\" in relative
         or parsed.is_absolute()
+        or windows_path.is_absolute()
+        or bool(windows_path.drive)
         or any(part in {".", ".."} for part in parsed.parts)
         or parsed.as_posix() != relative
     ):
@@ -79,6 +82,10 @@ for line_number, raw in enumerate(manifest_path.read_text(encoding="utf-8").spli
         target = target / part
         if target.is_symlink():
             fail(f"symbolic links are not packaged: {relative}")
+    try:
+        target.resolve().relative_to(ROOT.resolve())
+    except ValueError:
+        fail(f"package path resolves outside the package root: {relative}")
     if not target.is_file():
         fail(f"manifest file does not exist: {relative}")
     manifest_entries.append(relative)

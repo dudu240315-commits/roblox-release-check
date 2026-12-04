@@ -80,6 +80,18 @@ Trace a pass from purchase prompt and server-side ownership lookup to the benefi
 
 Sources: [Passes](https://create.roblox.com/docs/production/monetization/passes), [MarketplaceService](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService).
 
+## In-experience subscriptions
+
+When an experience sells recurring subscriptions, trace the offer through eligibility, purchase prompting, server-side entitlement checks, and every benefit that depends on an active term. Check `PolicyService:GetPolicyInfoForPlayerAsync()` for `IsEligibleToPurchaseSubscription` when availability depends on player policy, platform, or region. The purchase prompt can be initiated by the client, but confirm status on the server with `MarketplaceService:GetUserSubscriptionStatusAsync()`; a client claim or `PromptSubscriptionPurchaseFinished` is not entitlement proof.
+
+Treat `IsSubscribed` as current access and `IsRenewing` as whether another term is expected. A user can cancel renewal but remain subscribed through the already-paid term, so do not revoke benefits just because `IsRenewing` is false. Recheck and reconcile on player join and `Players.UserSubscriptionStatusChanged`. If a lookup errors or the first payment is still processing, status is unknown; do not convert an error into a grant or a revocation. Review all subscriptions independently because users may own multiple subscriptions in the same experience; do not assume tiers are mutually exclusive unless the game's own code implements that rule.
+
+Check that users receive the advertised benefits throughout the paid term, with no unrelated extra task required after payment, and that the in-experience offer is available only on supported platforms/regions. Follow Roblox's current subscription cancellation, refund, and off-sale behavior before proposing a change to a live offering. Avoid testing with a real subscription purchase.
+
+For verification, mock active, inactive, non-renewing-but-still-active, lookup-error, and status-change cases. Confirm that join and change events reconcile state, prompt completion alone grants nothing, a transient status error leaves entitlement unknown, and cancellation does not end a paid term early. These mocks verify local logic only; they do not test billing, webhook delivery, or Roblox subscription state.
+
+Sources: [Subscriptions](https://create.roblox.com/docs/production/monetization/subscriptions), [MarketplaceService](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService), [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService), [Players](https://create.roblox.com/docs/reference/engine/classes/Players).
+
 ## Paid random items and per-player monetization policy
 
 When a game has a random reward generator, trace the cost source (Robux or currency purchasable with Robux), the random outcome, the displayed odds, the grant, and any later trade. Do not assume a chest, egg, or wheel is a paid random item until the currency path is established. If users can spend Robux or Robux-purchased currency for a random outcome, verify all possible final outcomes and their numerical percentage odds are available before spending; verify the displayed percentages sum to 100% subject to Roblox's documented rounding allowance. Check the actual odds for that player when luck boosts, pity, unique remaining outcomes, or other modifiers change them; disclose modified odds before purchase.
@@ -212,6 +224,7 @@ For a broad review, summarize coverage by area without assigning a combined scor
 | Receipt routing | Filtered `BindReceiptHandler` and fallback `ProcessReceipt` coexist | Each product reaches its intended handler; no unhandled product or duplicate grant |
 | Game pass | Client reports purchase success, but server ownership lookup returns false or errors | No permanent grant from the client signal; false means not confirmed, error remains unknown and can be retried |
 | Game pass trial | A trial provides access while the game also grants saved currency, items, or unlocks | Use `Active` for temporary access and `Owned` for permanent saved benefits; a trial alone must not create a permanent grant |
+| Subscription | Active, canceled renewal but paid term remains, inactive, status lookup error, and status-change event | Only server-confirmed active status grants access; transient errors remain unknown and cancellation does not end a paid term early |
 | Paid random item | Player is restricted by `ArePaidRandomItemsRestricted`, or trading is disallowed by `IsPaidItemTradingAllowed` | Server blocks the affected generator/trade or applies a compliant alternative |
 | Rewarded video | `ShowRewardedVideoAdAsync` returns `ShowCompleted`, or the client reports completion without a receipt | No reward until the server processes the matching `AdReward` receipt; `PurchaseId` grants only once |
 | Third-party model | Inserted model contains scripts or powerful capabilities | Trace reachable behavior and permissions; suspicious appearance alone is not labeled a confirmed backdoor |

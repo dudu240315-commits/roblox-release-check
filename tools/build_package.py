@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 import zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,9 +46,12 @@ def package_files() -> list[Path]:
         if not relative or relative.startswith("#"):
             continue
         parsed = PurePosixPath(relative)
+        windows_path = PureWindowsPath(relative)
         if (
             "\\" in relative
             or parsed.is_absolute()
+            or windows_path.is_absolute()
+            or bool(windows_path.drive)
             or any(part in {".", ".."} for part in parsed.parts)
             or parsed.as_posix() != relative
         ):
@@ -72,6 +75,10 @@ def package_files() -> list[Path]:
                 fail(f"symbolic links are not packaged: {relative}")
         if not path.is_file():
             fail(f"manifest file is missing: {relative}")
+        try:
+            path.resolve().relative_to(ROOT.resolve())
+        except ValueError:
+            fail(f"package path resolves outside the package root: {relative}")
         entries.append((relative, path))
 
     missing = REQUIRED - seen
