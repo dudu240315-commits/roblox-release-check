@@ -12,4 +12,6 @@ Thanks for helping improve Roblox Release Check.
 - Update `VALIDATION.md` when a check was actually run; include the environment and limitations.
 - Do not include player data, credentials, private experience code, or purchase identifiers.
 
+Use the repository's issue forms for bug reports and feature ideas. For security issues, follow `SECURITY.md` instead of opening a public issue.
+
 GitHub Actions runs the package validator, allowlist regression, and install archive build. It does not run Roblox Studio or certify security findings.

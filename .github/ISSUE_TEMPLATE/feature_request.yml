@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest a useful improvement for Roblox creators.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Describe the creator workflow you want to improve. Do not include private
+        game code, credentials, player data, or purchase details.
+  - type: textarea
+    id: need
+    attributes:
+      label: What creator problem should this solve?
+      description: Explain when this comes up and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should the skill or repository do?
+      description: Describe the useful result. A concrete example helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried?
+      description: Optional context on existing guidance or workarounds.
+    validations:
+      required: false

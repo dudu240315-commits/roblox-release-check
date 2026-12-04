@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a problem with this skill, its documentation, or its package tools.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not include private game code, credentials, player data, or purchase details.
+        For security vulnerabilities, use the private process in SECURITY.md.
+  - type: input
+    id: revision
+    attributes:
+      label: Skill version or commit
+      description: Link the release, Actions run, or commit you used.
+      placeholder: v1.2.3 or commit URL
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the expected result and actual result.
+      placeholder: Describe the issue without sharing private project details.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can it be reproduced?
+      description: Give the smallest safe set of steps or a synthetic example.
+    validations:
+      required: true
+  - type: input
+    id: affected-file
+    attributes:
+      label: Affected file or feature
+      placeholder: references/review-guide.md or package builder
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include OS, Python version, or Studio version when relevant.
+    validations:
+      required: false

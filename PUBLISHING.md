@@ -6,7 +6,7 @@ Repository: [github.com/dudu240315-commits/roblox-release-check](https://github.
 
 - Skill instructions, Codex metadata, creator-facing README, and official Roblox references.
 - Studio-only regression fixtures with documented limits.
-- `CONTRIBUTING.md`, `SECURITY.md`, and a GitHub Actions packaging check.
+- `CONTRIBUTING.md`, `SECURITY.md`, GitHub issue forms, and a pull request checklist.
 - A reproducible install ZIP, uploaded inside a 14-day Actions artifact (download and extract both ZIP layers to install).
 - An explicit package manifest so local/untracked files are excluded from the install ZIP.
 
@@ -20,4 +20,4 @@ Repository: [github.com/dudu240315-commits/roblox-release-check](https://github.
 
 The workflow checks required files, the explicit package manifest, skill metadata, unresolved TODO placeholders, and local Markdown links, then runs an allowlist regression in a disposable copy before building and validating the install ZIP on both Ubuntu and Windows. The regression confirms unlisted files stay out and common secret names, backup variants, traversal paths, Windows aliases, NTFS alternate streams, junctions, and hardlinks are rejected. Only the Ubuntu job uploads the 14-day workflow artifact, not a GitHub Release asset; download the artifact ZIP, extract it, then extract the contained `roblox-release-check.zip`. Artifacts from pull-request runs are for review; direct users to a successful `main` branch run and verify its commit. Luau fixtures require Roblox Studio and remain manual. Passing CI validates packaging consistency only; it does not verify runtime behavior or certify the AI skill's security findings.
 
-Optional for a small first release: Code of Conduct, issue forms, badges, and a changelog. Add them when you have a contributor community or a release cadence.
+Optional for a small first release: Code of Conduct, badges, and a changelog. Add them when you have a contributor community or a release cadence.
