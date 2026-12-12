@@ -69,6 +69,15 @@ def is_reparse_point(path: Path) -> bool:
     return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
 
 
+def stable_file_bytes(path: Path) -> bytes:
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw
+    return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+
+
 def package_files() -> list[Path]:
     if not MANIFEST.is_file():
         fail("missing tools/package_manifest.txt")
@@ -170,7 +179,7 @@ def main() -> None:
             info = zipfile.ZipInfo(f"{ROOT.name}/{relative}", date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_STORED
             info.external_attr = 0o100644 << 16
-            archive.writestr(info, path.read_bytes())
+            archive.writestr(info, stable_file_bytes(path))
 
     expected_names = {f"{ROOT.name}/{relative}" for relative in relative_files}
     with zipfile.ZipFile(output, "r") as archive:

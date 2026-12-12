@@ -55,6 +55,19 @@ def main() -> None:
                 "archive compression must stay cross-platform reproducible",
             )
 
+        newline_source = repo / "README.md"
+        original_newline_bytes = newline_source.read_bytes()
+        canonical_newlines = original_newline_bytes.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        newline_source.write_bytes(canonical_newlines.replace(b"\n", b"\r\n"))
+        newline_archive = temp_root / "install-crlf.zip"
+        newline_result = run(repo, "tools/build_package.py", "--output", str(newline_archive))
+        require(newline_result.returncode == 0, f"CRLF build failed:\n{newline_result.stderr}")
+        require(
+            hashlib.sha256(newline_archive.read_bytes()).hexdigest() == expected_checksum,
+            "archive checksum changed when a text file used CRLF line endings",
+        )
+        newline_source.write_bytes(original_newline_bytes)
+
         # Unlisted local secrets and notes must stay out of the archive.
         local_secret = repo / ".env.local"
         local_secret.write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
@@ -227,7 +240,7 @@ def main() -> None:
         require("output ZIP must not be the same file" in result.stderr, "missing output/source diagnostic")
         require(same_output_source.read_bytes() == source_before, "builder truncated its output source")
 
-    print("PASS: allowlist excludes unlisted files and rejects sensitive directories/backups, hardlinks, path aliases/collisions, NTFS streams, traversal, drive, and UNC paths; protocol-relative links pass")
+    print("PASS: allowlist and path safeguards; archive SHA-256 is stable across LF/CRLF text inputs")
 
 
 if __name__ == "__main__":

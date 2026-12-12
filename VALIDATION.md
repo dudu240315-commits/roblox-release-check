@@ -273,4 +273,4 @@ Local package validation, the Windows package regression, and a 20-file ZIP buil
 
 ## Install ZIP checksum (2026-12-12)
 
-The archive builder now prints the SHA-256 checksum for the finished ZIP. Linux and Windows initially reported different hashes because their zlib implementations produced different DEFLATE bytes. Since the complete package source is only about 178 KB, entries now use ZIP_STORED; the regression locks this in and compares the printed checksum to the archive bytes. The two CI jobs can now verify cross-platform checksum equality, and install instructions explain how to compare a downloaded artifact against the build log.
+The archive builder now prints the SHA-256 checksum for the finished ZIP. Cross-platform builds initially differed because of DEFLATE output and Windows CRLF checkout conversion. Entries now use ZIP_STORED, and the builder normalizes UTF-8 text line endings while preserving binary files. Regression coverage builds once with LF and once with CRLF and requires matching archive checksums. Install instructions explain how to compare a downloaded artifact against the build log.
