@@ -49,6 +49,11 @@ def main() -> None:
             require(result.returncode == 0, f"baseline failed:\n{result.stdout}\n{result.stderr}")
         expected_checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
         require(f"SHA-256: {expected_checksum}" in build_result.stdout, "builder checksum did not match the archive")
+        with zipfile.ZipFile(archive) as package:
+            require(
+                all(entry.compress_type == zipfile.ZIP_STORED for entry in package.infolist()),
+                "archive compression must stay cross-platform reproducible",
+            )
 
         # Unlisted local secrets and notes must stay out of the archive.
         local_secret = repo / ".env.local"
