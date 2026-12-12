@@ -79,7 +79,9 @@ def stable_file_bytes(path: Path) -> bytes:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
         return raw
-    return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    normalized = normalized.rstrip("\n") + ("\n" if normalized else "")
+    return normalized.encode("utf-8")
 
 
 def package_files() -> list[Path]:

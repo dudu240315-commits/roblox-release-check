@@ -62,13 +62,14 @@ def main() -> None:
         newline_source = repo / "README.md"
         original_newline_bytes = newline_source.read_bytes()
         canonical_newlines = original_newline_bytes.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-        newline_source.write_bytes(canonical_newlines.replace(b"\n", b"\r\n"))
+        crlf_with_extra_blank_lines = canonical_newlines.rstrip(b"\n").replace(b"\n", b"\r\n") + b"\r\n\r\n"
+        newline_source.write_bytes(crlf_with_extra_blank_lines)
         newline_archive = temp_root / "install-crlf.zip"
         newline_result = run(repo, "tools/build_package.py", "--output", str(newline_archive))
         require(newline_result.returncode == 0, f"CRLF build failed:\n{newline_result.stderr}")
         require(
             hashlib.sha256(newline_archive.read_bytes()).hexdigest() == expected_checksum,
-            "archive checksum changed when a text file used CRLF line endings",
+            "archive checksum changed with CRLF line endings or trailing blank lines",
         )
         newline_source.write_bytes(original_newline_bytes)
 
@@ -261,7 +262,7 @@ def main() -> None:
         require("output ZIP must not be the same file" in result.stderr, "missing output/source diagnostic")
         require(same_output_source.read_bytes() == source_before, "builder truncated its output source")
 
-    print("PASS: allowlist/path safeguards; archive SHA-256 is stable across LF/CRLF and binary files are preserved")
+    print("PASS: allowlist/path safeguards; archive SHA-256 ignores text newline variance and preserves binary files")
 
 
 if __name__ == "__main__":
