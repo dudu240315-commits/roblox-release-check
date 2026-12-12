@@ -72,6 +72,23 @@ def main() -> None:
         )
         newline_source.write_bytes(original_newline_bytes)
 
+        binary_source = repo / "dist" / "fixture.png"
+        binary_source.parent.mkdir(parents=True, exist_ok=True)
+        binary_bytes = b"\x89PNG\r\n\x1a\n\x00\xff"
+        binary_source.write_bytes(binary_bytes)
+        manifest = repo / "tools/package_manifest.txt"
+        original_manifest = manifest.read_text(encoding="utf-8")
+        manifest.write_text(original_manifest + "dist/fixture.png\n", encoding="utf-8")
+        binary_archive = temp_root / "install-binary.zip"
+        binary_result = run(repo, "tools/build_package.py", "--output", str(binary_archive))
+        require(binary_result.returncode == 0, f"binary fixture build failed:\n{binary_result.stderr}")
+        with zipfile.ZipFile(binary_archive) as package:
+            require(
+                package.read("roblox-release-check/dist/fixture.png") == binary_bytes,
+                "binary package files were changed by newline normalization",
+            )
+        manifest.write_text(original_manifest, encoding="utf-8")
+
         # Unlisted local secrets and notes must stay out of the archive.
         local_secret = repo / ".env.local"
         local_secret.write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
@@ -244,7 +261,7 @@ def main() -> None:
         require("output ZIP must not be the same file" in result.stderr, "missing output/source diagnostic")
         require(same_output_source.read_bytes() == source_before, "builder truncated its output source")
 
-    print("PASS: allowlist and path safeguards; archive SHA-256 is stable across LF/CRLF text inputs")
+    print("PASS: allowlist/path safeguards; archive SHA-256 is stable across LF/CRLF and binary files are preserved")
 
 
 if __name__ == "__main__":

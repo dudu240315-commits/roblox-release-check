@@ -34,6 +34,8 @@ SENSITIVE_NAMES = {
 SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".secret"}
 BACKUP_SUFFIXES = (".backup", ".bak", ".old", ".orig", ".save", ".swp", ".tmp", "~")
 SENSITIVE_DIRECTORIES = {".env", ".ssh", ".aws", ".gnupg", ".azure", ".docker"}
+TEXT_SUFFIXES = {".md", ".py", ".luau", ".txt", ".yaml", ".yml"}
+TEXT_FILENAMES = {".gitignore"}
 
 
 def fail(message: str) -> None:
@@ -71,6 +73,8 @@ def is_reparse_point(path: Path) -> bool:
 
 def stable_file_bytes(path: Path) -> bytes:
     raw = path.read_bytes()
+    if path.suffix.lower() not in TEXT_SUFFIXES and path.name.lower() not in TEXT_FILENAMES:
+        return raw
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
