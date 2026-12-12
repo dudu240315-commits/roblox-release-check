@@ -54,6 +54,10 @@ def main() -> None:
                 all(entry.compress_type == zipfile.ZIP_STORED for entry in package.infolist()),
                 "archive compression must stay cross-platform reproducible",
             )
+            require(
+                all(entry.create_system == 3 for entry in package.infolist()),
+                "archive creator metadata must stay cross-platform reproducible",
+            )
 
         newline_source = repo / "README.md"
         original_newline_bytes = newline_source.read_bytes()

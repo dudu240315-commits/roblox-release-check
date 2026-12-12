@@ -178,6 +178,7 @@ def main() -> None:
             relative = path.relative_to(ROOT).as_posix()
             info = zipfile.ZipInfo(f"{ROOT.name}/{relative}", date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_STORED
+            info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, stable_file_bytes(path))
 
