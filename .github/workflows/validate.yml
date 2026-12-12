@@ -23,8 +23,24 @@ jobs:
         run: python tools/validate_package.py
       - name: Test package allowlist safeguards
         run: python tests/package-regression.py
-      - name: Build install archive
-        run: python tools/build_package.py --output dist/roblox-release-check.zip
+      - name: Build and checksum install archive
+        shell: bash
+        run: |
+          build_output="$(python tools/build_package.py --output dist/roblox-release-check.zip)"
+          printf '%s\n' "$build_output"
+          checksum="$(printf '%s\n' "$build_output" | awk '$1 == "SHA-256:" {print $2}')"
+          if [[ ! "$checksum" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Could not read a valid archive SHA-256" >&2
+            exit 1
+          fi
+          printf '%s\n' "$checksum" > dist/sha256.txt
+      - name: Upload archive checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-checksum-${{ matrix.os }}
+          path: dist/sha256.txt
+          if-no-files-found: error
+          retention-days: 1
       - name: Upload install archive
         uses: actions/upload-artifact@v7
         if: runner.os == 'Linux'
@@ -33,3 +49,27 @@ jobs:
           path: dist/roblox-release-check.zip
           if-no-files-found: error
           retention-days: 14
+
+  compare-archive-checksums:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-checksum-*
+          path: checksums
+      - name: Compare Ubuntu and Windows archive checksums
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import sys
+
+          files = sorted(Path("checksums").glob("**/sha256.txt"))
+          checksums = {path.parent.name: path.read_text(encoding="ascii").strip() for path in files}
+          expected = {"package-checksum-ubuntu-latest", "package-checksum-windows-latest"}
+          if set(checksums) != expected:
+              sys.exit(f"Expected checksums for {sorted(expected)}, got {sorted(checksums)}")
+          if len(set(checksums.values())) != 1:
+              sys.exit(f"Ubuntu and Windows install ZIP checksums differ: {checksums}")
+          print(f"PASS: Ubuntu and Windows install ZIP SHA-256 match ({next(iter(checksums.values()))})")
+          PY
