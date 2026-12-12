@@ -2,6 +2,7 @@
 """Exercise the package allowlist using a disposable copy of this repository."""
 from __future__ import annotations
 
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -42,8 +43,12 @@ def main() -> None:
         validate_args = ("tools/validate_package.py",)
         build_args = ("tools/build_package.py", "--output", str(archive))
 
-        for result in (run(repo, *validate_args), run(repo, *build_args)):
+        validate_result = run(repo, *validate_args)
+        build_result = run(repo, *build_args)
+        for result in (validate_result, build_result):
             require(result.returncode == 0, f"baseline failed:\n{result.stdout}\n{result.stderr}")
+        expected_checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+        require(f"SHA-256: {expected_checksum}" in build_result.stdout, "builder checksum did not match the archive")
 
         # Unlisted local secrets and notes must stay out of the archive.
         local_secret = repo / ".env.local"

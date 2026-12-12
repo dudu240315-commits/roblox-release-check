@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import stat
 import sys
@@ -181,7 +182,9 @@ def main() -> None:
         if bad_entry is not None:
             fail(f"CRC check failed for {bad_entry}")
 
+    checksum = hashlib.sha256(output.read_bytes()).hexdigest()
     print(f"PASS: {output} ({len(expected_names)} files, top-level {ROOT.name}/, CRC OK)")
+    print(f"SHA-256: {checksum}")
 
 
 if __name__ == "__main__":

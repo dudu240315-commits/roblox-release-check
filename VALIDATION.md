@@ -270,3 +270,7 @@ Local package validation and regression passed on Windows, including junction an
 Added bug and feature request forms that ask for reproducible, non-sensitive details, plus a pull request checklist for the package checks and Studio/runtime limitations. Confirmed the referenced `bug` and `enhancement` labels exist in the repository.
 
 Local package validation, the Windows package regression, and a 20-file ZIP build with CRC verification passed. GitHub issue forms were checked against the official form requirements; the external skill-creator `quick_validate.py` could not run because this Python environment does not have PyYAML installed. No Roblox Studio runtime test was needed for these repository-only templates.
+
+## Install ZIP checksum (2026-12-12)
+
+The archive builder now prints the SHA-256 checksum for the finished ZIP. The package regression independently hashes the built archive and checks the reported value. README and publishing instructions explain how to compare a downloaded artifact with the checksum in the successful Actions run.
