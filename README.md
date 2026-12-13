@@ -1,5 +1,9 @@
 # Roblox Release Check
 
+[![Release asset downloads](https://img.shields.io/github/downloads/dudu240315-commits/roblox-release-check/total?label=release%20asset%20downloads)](https://github.com/dudu240315-commits/roblox-release-check/releases)
+
+This counter shows downloads of files attached to GitHub Releases. It does not count unique people or confirm that a downloaded package was installed. Downloads through **Download ZIP**, GitHub Actions artifacts, or other mirrors are not counted. No installation telemetry is collected.
+
 A practical AI skill for Roblox creators: find risky code before players do, including client-triggered interactions, player-written text and chat surfaces, cross-server messaging and temporary state, replicated data exposure, cross-place teleports, movement/physics paths, third-party models, HTTP/API integrations, and monetization flows such as developer products, game passes, subscriptions, paid random rewards, and rewarded video ads.
 
 It guides an assistant through exploitable remote handlers, potential data loss, lifecycle bugs, and performance concerns, then produces prioritized findings with evidence and focused fixes. Reports follow the user's language, including Hebrew.
@@ -31,6 +35,8 @@ This is an instruction-based skill, not a Roblox Studio plugin or a standalone s
 ## Install in Codex
 
 Download or clone this repository. Copy the folder containing `SKILL.md`, `agents/`, and `references/` into your Codex skills directory as `roblox-release-check`:
+
+For a counted package download, use `roblox-release-check.zip` attached to a published GitHub Release. The Release workflow builds and attaches it after a maintainer publishes the release.
 
 - Windows default: `%USERPROFILE%\.codex\skills\roblox-release-check`
 - macOS/Linux default: `~/.codex/skills/roblox-release-check`
@@ -79,6 +85,7 @@ Illustrative output, not a finding from a real project:
 - `references/review-guide.md`: focused checks and official Roblox sources.
 - `agents/openai.yaml`: Codex display metadata and suggested prompt.
 - `tools/build_package.py`: reproducible ZIP builder with archive-content and CRC checks.
+- `.github/workflows/publish-release.yml`: attaches the validated install ZIP to a published GitHub Release for download counting.
 - `tools/package_manifest.txt`: explicit ZIP allowlist; unlisted local files stay out of the package.
 - `tests/package-regression.py`: checks that unlisted files are excluded and `.env` variants or unsafe paths are rejected.
 - `VALIDATION.md`: historical test runs and limitations; read the latest section for current results.
@@ -110,20 +117,42 @@ python tests/package-regression.py
 
 It checks required files, metadata, unfinished TODO placeholders, and local Markdown links. It does not run Luau or Roblox Studio tests and does not assess whether security findings are correct. See [PUBLISHING.md](PUBLISHING.md) for the release checklist, [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidance, and [SECURITY.md](SECURITY.md) for private vulnerability reporting guidance.
 
-Build the same top-level-folder ZIP locally with `python tools/build_package.py --output ../roblox-release-check.zip`. The builder includes only files listed in `tools/package_manifest.txt`, rejects common credential names and backup variants, unsafe Windows paths, junctions, hardlinks, and NTFS alternate streams, then verifies archive paths and CRC. It prints the ZIP's SHA-256; compare it with the checksum in the successful GitHub Actions run for the same commit. On Windows, calculate a downloaded ZIP's checksum with `Get-FileHash .\roblox-release-check.zip -Algorithm SHA256`; on macOS/Linux, use `sha256sum roblox-release-check.zip`. Add new distributable files to the manifest deliberately. GitHub Actions compares checksums from both operating systems, then uploads the Ubuntu ZIP as a 14-day workflow artifact; it is not a GitHub Release asset.
+Build the same top-level-folder ZIP locally with `python tools/build_package.py --output ../roblox-release-check.zip`. The builder includes only files listed in `tools/package_manifest.txt`, rejects common credential names and backup variants, unsafe Windows paths and reserved device names, junctions, hardlinks, and NTFS alternate streams, then verifies archive paths and CRC. It prints the ZIP's SHA-256; compare it with the checksum in the successful GitHub Actions run for the same commit. On Windows, calculate a downloaded ZIP's checksum with `Get-FileHash .\roblox-release-check.zip -Algorithm SHA256`; on macOS/Linux, use `sha256sum roblox-release-check.zip`. Add new distributable files to the manifest deliberately. GitHub Actions compares checksums from both operating systems, then uploads the Ubuntu ZIP as a 14-day workflow artifact; it is not a GitHub Release asset.
 
 To install the published package, use the artifact from a successful `main` branch run and verify the run's commit. Pull-request artifacts are review builds, not the published package. Select `roblox-release-check` under Artifacts; workflow artifacts expire after 14 days. The downloaded Actions artifact is a ZIP containing `roblox-release-check.zip`: extract the downloaded artifact first, then extract `roblox-release-check.zip` and copy its inner `roblox-release-check/` folder into your skills directory. The workflow checks the package and builds the archive; it does not run Roblox Studio or moderation/monetization flows.
 
-The skill package can be checked using Codex skill-creator's `quick_validate.py`, which is external to this repository. You need Python with PyYAML installed and a Codex installation containing that system skill. From this repository's root, the default Windows PowerShell command is:
+The skill package can be checked using Codex skill-creator's `quick_validate.py`, which is external to this repository. You need Python with PyYAML installed and a Codex installation containing that system skill. These commands check the standard Codex location first and fall back to the cross-runtime `.agents` location:
+
+If the validator reports `ModuleNotFoundError: No module named 'yaml'`, install its required dependency with `python -m pip install PyYAML` (use `python3` instead of `python` on macOS/Linux).
 
 ```powershell
-python "$env:USERPROFILE/.codex/skills/.system/skill-creator/scripts/quick_validate.py" .
+$validator = if ($env:CODEX_HOME) {
+    Join-Path $env:CODEX_HOME "skills/.system/skill-creator/scripts/quick_validate.py"
+} else {
+    Join-Path $env:USERPROFILE ".codex/skills/.system/skill-creator/scripts/quick_validate.py"
+}
+if (-not (Test-Path -LiteralPath $validator)) {
+    $validator = Join-Path $env:USERPROFILE ".agents/skills/skill-creator/scripts/quick_validate.py"
+}
+if (-not (Test-Path -LiteralPath $validator)) {
+    throw "Codex skill-creator quick_validate.py was not found. Adjust the path to your installed skill-creator."
+}
+python $validator .
 ```
 
 On macOS/Linux:
 
 ```sh
-python3 "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-creator/scripts/quick_validate.py" .
+validator="${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-creator/scripts/quick_validate.py"
+if [ ! -f "$validator" ]; then
+  validator="$HOME/.agents/skills/skill-creator/scripts/quick_validate.py"
+fi
+if [ ! -f "$validator" ]; then
+  echo "Codex skill-creator quick_validate.py was not found. Adjust the path to your installed skill-creator." >&2
+  exit 1
+fi
+python3 "$validator" .
 ```
 
-Adjust the path if your system skills are elsewhere. Structural validation does not prove review accuracy. For behavior changes, try the skill against a small project containing a known defect and a similar correct implementation; verify it reports the former without inventing a problem in the latter. Include the prompt, minimal example, observed output, and expected behavior with an issue or pull request. Do not include credentials or real player data.
+Structural validation does not prove review accuracy. For behavior changes, try the skill against a small project containing a known defect and a similar correct implementation; verify it reports the former without inventing a problem in the latter. Include the prompt, minimal example, observed output, and expected behavior with an issue or pull request. Do not include credentials or real player data.
+
