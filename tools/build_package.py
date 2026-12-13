@@ -18,6 +18,7 @@ MANIFEST = ROOT / "tools/package_manifest.txt"
 REQUIRED = {
     "SKILL.md",
     "README.md",
+    ".github/workflows/publish-release.yml",
     "agents/openai.yaml",
     "references/review-guide.md",
     "tools/package_manifest.txt",
@@ -34,6 +35,13 @@ SENSITIVE_NAMES = {
 SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".p8", ".secret"}
 BACKUP_SUFFIXES = (".backup", ".bak", ".old", ".orig", ".save", ".swp", ".tmp", "~")
 SENSITIVE_DIRECTORIES = {".env", ".ssh", ".aws", ".gnupg", ".azure", ".docker"}
+WINDOWS_RESERVED_NAMES = {
+    "con", "prn", "aux", "nul",
+    *(f"com{number}" for number in range(1, 10)),
+    *(f"lpt{number}" for number in range(1, 10)),
+    *(f"com{digit}" for digit in "¹²³"),
+    *(f"lpt{digit}" for digit in "¹²³"),
+}
 TEXT_SUFFIXES = {".md", ".py", ".luau", ".txt", ".yaml", ".yml"}
 TEXT_FILENAMES = {".gitignore"}
 
@@ -56,6 +64,11 @@ def is_sensitive_name(name: str) -> bool:
         if backup_suffix is None:
             return False
         candidate = candidate[: -len(backup_suffix)]
+
+
+def is_windows_reserved_name(component: str) -> bool:
+    base_name = component.split(".", 1)[0].rstrip(" ").casefold()
+    return base_name in WINDOWS_RESERVED_NAMES
 
 
 def is_reparse_point(path: Path) -> bool:
@@ -108,6 +121,7 @@ def package_files() -> list[Path]:
             or bool(windows_path.drive)
             or any(part.endswith((".", " ")) for part in parsed.parts)
             or any(part in {".", ".."} for part in parsed.parts)
+            or any(is_windows_reserved_name(part) for part in parsed.parts)
             or parsed.as_posix() != relative
         ):
             fail(f"unsafe package path on manifest line {line_number}: {relative}")
@@ -206,3 +220,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
