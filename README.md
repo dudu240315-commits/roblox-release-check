@@ -1,8 +1,9 @@
 # Roblox Release Check
 
-[![Install package downloads](https://img.shields.io/github/downloads/dudu240315-commits/roblox-release-check/roblox-release-check.zip?label=package%20downloads)](https://github.com/dudu240315-commits/roblox-release-check/releases)
+[![All-time install package downloads](https://img.shields.io/github/downloads/dudu240315-commits/roblox-release-check/roblox-release-check.zip?label=all-time%20package%20downloads)](https://github.com/dudu240315-commits/roblox-release-check/releases)
+[![Latest release package downloads](https://img.shields.io/github/downloads/dudu240315-commits/roblox-release-check/latest/roblox-release-check.zip?label=latest%20release%20downloads)](https://github.com/dudu240315-commits/roblox-release-check/releases/latest)
 
-This counter sums downloads of the exact `roblox-release-check.zip` asset across GitHub Releases. It does not count unique people or confirm that a downloaded package was installed. Downloads through **Download ZIP**, GitHub Actions artifacts, or other mirrors are not counted. No installation telemetry is collected.
+The first badge sums downloads of the exact `roblox-release-check.zip` asset across all GitHub Releases; the second shows downloads for the latest release. Neither counts unique people or confirms that a downloaded package was installed. Downloads through **Download ZIP**, GitHub Actions artifacts, or other mirrors are not counted. No installation telemetry is collected.
 
 A practical AI skill for Roblox creators: find risky code before players do, including client-triggered interactions, player-written text and chat surfaces, cross-server messaging and temporary state, replicated data exposure, cross-place teleports, movement/physics paths, third-party models, HTTP/API integrations, and monetization flows such as developer products, game passes, subscriptions, paid random rewards, and rewarded video ads.
 
