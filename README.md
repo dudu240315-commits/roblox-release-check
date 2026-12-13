@@ -5,6 +5,8 @@
 
 The first badge sums downloads of the exact `roblox-release-check.zip` asset across all GitHub Releases; the second shows downloads for the latest release. Neither counts unique people or confirms that a downloaded package was installed. Downloads through **Download ZIP**, GitHub Actions artifacts, or other mirrors are not counted. No installation telemetry is collected.
 
+A published GitHub Release containing this package is required before either badge can show a count.
+
 A practical AI skill for Roblox creators: find risky code before players do, including client-triggered interactions, player-written text and chat surfaces, cross-server messaging and temporary state, replicated data exposure, cross-place teleports, movement/physics paths, third-party models, HTTP/API integrations, and monetization flows such as developer products, game passes, subscriptions, paid random rewards, and rewarded video ads.
 
 It guides an assistant through exploitable remote handlers, potential data loss, lifecycle bugs, and performance concerns, then produces prioritized findings with evidence and focused fixes. Reports follow the user's language, including Hebrew.
