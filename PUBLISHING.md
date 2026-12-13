@@ -8,7 +8,7 @@ Repository: [github.com/dudu240315-commits/roblox-release-check](https://github.
 - Studio-only regression fixtures with documented limits.
 - `CONTRIBUTING.md`, `SECURITY.md`, GitHub issue forms, and a pull request checklist.
 - A reproducible install ZIP, uploaded inside a 14-day Actions artifact for CI review (download and extract both ZIP layers to install).
-- On a published GitHub Release, a workflow validates the tagged source, rebuilds the install ZIP, and attaches it to that Release. The README download badge sums downloads of the exact `roblox-release-check.zip` asset across Releases; it does not count people or confirmed installs. Repository ZIPs and Actions artifacts are not counted.
+- On a published GitHub Release, a workflow validates the tagged source, rebuilds the install ZIP, and attaches it to that Release. The README badges show all-time and latest-release downloads for the exact `roblox-release-check.zip` asset; neither counts people or confirmed installs. Repository ZIPs and Actions artifacts are not counted.
 - An explicit package manifest so local/untracked files are excluded from the install ZIP.
 
 ## Remaining maintainer decisions
