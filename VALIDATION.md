@@ -283,7 +283,7 @@ Local package validation and the expanded Windows regression passed. Symlink cre
 
 ## Release asset download counter (2026-12-13)
 
-Added a README badge backed by GitHub Release asset download counts and a release-published workflow that validates the tagged package and attaches `roblox-release-check.zip`. The workflow leaves an existing asset in place on reruns so it does not reset its count. The README states that downloads are not unique people or confirmed installations; repository ZIP and Actions artifact downloads are not counted. No install telemetry is collected.
+Added a README badge backed by GitHub Release downloads for the exact `roblox-release-check.zip` asset and a release-published workflow that validates the tagged package and attaches it. The workflow leaves an existing asset in place on reruns so it does not reset its count. The README states that downloads are not unique people or confirmed installations; repository ZIP and Actions artifact downloads are not counted. No install telemetry is collected.
 
 Local package validation, the package regression, and a 21-file ZIP build with CRC verification passed. The GitHub release workflow was not run against a published Release, so the badge will show data only after the first release asset is uploaded. The optional `quick_validate.py` check was not run because PyYAML is unavailable in this environment.
 
