@@ -274,3 +274,20 @@ Local package validation, the Windows package regression, and a 20-file ZIP buil
 ## Install ZIP checksum (2026-12-12)
 
 The archive builder now prints the SHA-256 checksum for the finished ZIP. Cross-platform builds initially differed because of DEFLATE output, Windows CRLF checkout conversion, and the ZIP creator field defaulting to Unix or Windows. Entries now use ZIP_STORED with a fixed creator field, and the builder canonicalizes UTF-8 text newlines and trailing blank lines while preserving binary files. Regression coverage checks archive metadata, equivalent LF/CRLF text, trailing blank lines, and binary preservation. CI now compares Ubuntu and Windows checksum artifacts and fails on any mismatch.
+
+## Reserved Windows device names (2026-12-12)
+
+The package builder and validator now reject Windows device names such as `CON`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, and the superscript-digit variants, including names with extensions and reserved directory components. The package regression covers `CON.txt`, `nested/NUL.tar.gz`, `COM¹.log`, and `LPT³.md`. This prevents a manifest entry that is an ordinary file on POSIX from becoming an unusable or device-alias path on Windows during extraction.
+
+Local package validation and the expanded Windows regression passed. Symlink creation was unavailable on this Windows host and was skipped; junction and hardlink safeguards passed. The external `quick_validate.py` was not run because this Python environment does not have PyYAML installed. No Roblox Studio runtime tests were needed for this package-path change.
+
+## Release asset download counter (2026-12-13)
+
+Added README badges backed by GitHub Release downloads for the exact `roblox-release-check.zip` asset across all releases and for the latest release. A release-published workflow validates the tagged package and attaches the asset; it leaves an existing asset in place on reruns so it does not reset the count. The README states that downloads are not unique people or confirmed installations; repository ZIP and Actions artifact downloads are not counted. No install telemetry is collected.
+
+Local package validation, the package regression, and a 21-file ZIP build with CRC verification passed. The GitHub release workflow was not run against a published Release, so the badge will show data only after the first release asset is uploaded. The optional `quick_validate.py` check was not run because PyYAML is unavailable in this environment.
+
+## MIT license included (2026-12-14)
+
+Added a complete MIT `LICENSE` using the repository's public GitHub handle as the copyright notice, added it to the package manifest, and updated publishing documentation. The package regression now checks that a real root license is rejected when omitted from the manifest and accepted when listed.
+

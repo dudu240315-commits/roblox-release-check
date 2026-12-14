@@ -103,18 +103,18 @@ def main() -> None:
 
         manifest = repo / "tools/package_manifest.txt"
         original_manifest = manifest.read_text(encoding="utf-8")
-        license_file = repo / "LICENSE"
-        license_file.write_text("placeholder license text for a disposable regression only\n", encoding="utf-8")
+        manifest_without_license = "".join(
+            line for line in original_manifest.splitlines(keepends=True) if line.strip() != "LICENSE"
+        )
+        manifest.write_text(manifest_without_license, encoding="utf-8")
         for args in (validate_args, build_args):
             result = run(repo, *args)
             require(result.returncode != 0, "an unlisted LICENSE file was accepted")
             require("LICENSE exists but is not listed" in result.stderr, "missing LICENSE manifest diagnostic")
-        manifest.write_text(original_manifest + "LICENSE\n", encoding="utf-8")
+        manifest.write_text(original_manifest, encoding="utf-8")
         for args in (validate_args, build_args):
             result = run(repo, *args)
             require(result.returncode == 0, f"a listed LICENSE file was rejected:\n{result.stderr}")
-        manifest.write_text(original_manifest, encoding="utf-8")
-        license_file.unlink()
 
         manifest.write_text(original_manifest + ".env.local\n", encoding="utf-8")
         for args in (validate_args, build_args):
@@ -183,6 +183,19 @@ def main() -> None:
                 combined = result.stdout + result.stderr
                 require(result.returncode != 0, f"unsafe path was accepted: {unsafe_path}")
                 require("unsafe package path" in combined, "missing unsafe-path diagnostic")
+
+        # These names are ordinary files on POSIX but reserved by Windows, even with extensions.
+        for reserved_path in ("CON.txt", "nested/NUL.tar.gz", "COM¹.log", "LPT³.md"):
+            if sys.platform != "win32":
+                target = repo / reserved_path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("benign regression fixture\n", encoding="utf-8")
+            manifest.write_text(original_manifest + reserved_path + "\n", encoding="utf-8")
+            for args in (validate_args, build_args):
+                result = run(repo, *args)
+                combined = result.stdout + result.stderr
+                require(result.returncode != 0, f"reserved Windows device path was accepted: {reserved_path}")
+                require("unsafe package path" in combined, "missing reserved-device diagnostic")
 
         outside_file = temp_root / "outside.txt"
         outside_file.write_text("placeholder=not-a-real-secret\n", encoding="utf-8")
@@ -267,3 +280,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
