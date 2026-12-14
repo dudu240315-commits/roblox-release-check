@@ -287,3 +287,7 @@ Added README badges backed by GitHub Release downloads for the exact `roblox-rel
 
 Local package validation, the package regression, and a 21-file ZIP build with CRC verification passed. The GitHub release workflow was not run against a published Release, so the badge will show data only after the first release asset is uploaded. The optional `quick_validate.py` check was not run because PyYAML is unavailable in this environment.
 
+## MIT license included (2026-12-14)
+
+Added a complete MIT `LICENSE` using the repository's public GitHub handle as the copyright notice, added it to the package manifest, and updated publishing documentation. The package regression now checks that a real root license is rejected when omitted from the manifest and accepted when listed.
+
