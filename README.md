@@ -89,6 +89,7 @@ Illustrative output, not a finding from a real project:
 - `agents/openai.yaml`: Codex display metadata and suggested prompt.
 - `tools/build_package.py`: reproducible ZIP builder with archive-content and CRC checks.
 - `.github/workflows/publish-release.yml`: attaches the validated install ZIP to a published GitHub Release for download counting.
+- `LICENSE`: MIT license for repository and package reuse.
 - `tools/package_manifest.txt`: explicit ZIP allowlist; unlisted local files stay out of the package.
 - `tests/package-regression.py`: checks that unlisted files are excluded and `.env` variants or unsafe paths are rejected.
 - `VALIDATION.md`: historical test runs and limitations; read the latest section for current results.
@@ -107,7 +108,7 @@ Client, regression, and receipt runners print JSON with the `[Roblox Release Che
 
 This skill is published at [github.com/dudu240315-commits/roblox-release-check](https://github.com/dudu240315-commits/roblox-release-check). Suggested topics: `roblox`, `luau`, `codex`, `ai-skills`, `code-review`.
 
-No license is selected in this package. Before encouraging reuse or accepting contributions, choose a license that matches your intended permissions, add the complete `LICENSE` file, and add `LICENSE` to `tools/package_manifest.txt` so the install ZIP carries the same terms. The validator requires the manifest entry whenever a root license file exists. This project is independent and is not affiliated with Roblox.
+This repository and its install package are distributed under the MIT License in [LICENSE](LICENSE). This project is independent and is not affiliated with Roblox.
 
 ## Validation and contributions
 
