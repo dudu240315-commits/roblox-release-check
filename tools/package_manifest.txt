@@ -1,6 +1,7 @@
 .gitignore
 .github/workflows/validate.yml
 .github/workflows/publish-release.yml
+LICENSE
 agents/openai.yaml
 CONTRIBUTING.md
 PUBLISHING.md
